@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.components
 
+import com.vknxworks.navictrl.ui.theme.PulseColors
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -105,7 +106,7 @@ fun CtrlLabel(
     maxLines: Int = 1,
     textAlign: androidx.compose.ui.text.style.TextAlign? = null,
 ) {
-    Text(text.uppercase(), style = CtrlType.Label, color = color, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = textAlign)
+    Text(text, style = CtrlType.Label, color = color, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = textAlign)
 }
 
 // ---------- Square controls ----------
@@ -282,7 +283,7 @@ fun CtrlSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier
     val knobX by animateDpAsState(if (checked) 20.dp else 0.dp, label = "knob")
     val track by animateColorAsState(if (checked) CtrlColors.Accent else CtrlColors.SwitchTrackOff, label = "track")
     val knob by animateColorAsState(if (checked) CtrlColors.OnAccent else CtrlColors.Inactive, label = "knob-color")
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(percent = 50)
     Box(
         modifier
             .size(width = 52.dp, height = 32.dp)
@@ -299,7 +300,7 @@ fun CtrlSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier
             .alpha(if (enabled) 1f else 0.45f)
             .padding(4.dp),
     ) {
-        Box(Modifier.offset(x = knobX).size(24.dp).clip(RoundedCornerShape(7.dp)).background(knob))
+        Box(Modifier.offset(x = knobX).size(24.dp).clip(RoundedCornerShape(percent = 50)).background(knob))
     }
 }
 
@@ -319,14 +320,14 @@ fun CtrlButton(
     containerColor: Color? = null,
     borderColor: Color? = null,
 ) {
-    val shape = CtrlShapes.MainButton
-    val fg = contentColor ?: if (secondary) CtrlColors.Text else CtrlColors.OnAccent
+    val shape = RoundedCornerShape(percent = 50)
+    val fg = contentColor ?: if (secondary) CtrlColors.Text else PulseColors.OnStrong
     val edge = borderColor ?: if (secondary) CtrlColors.ControlOutline else null
     Row(
         modifier
             .heightIn(min = height)
             .clip(shape)
-            .background(containerColor ?: if (secondary) CtrlColors.Surface else CtrlColors.Accent)
+            .background(containerColor ?: if (secondary) CtrlColors.Surface else PulseColors.Strong)
             .then(if (edge != null) Modifier.border(1.dp, edge, shape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.4f)
@@ -350,13 +351,13 @@ fun CtrlChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
         modifier
             .heightIn(min = 36.dp)
             .clip(shape)
-            .background(if (selected) CtrlColors.Accent else CtrlColors.Surface)
-            .border(1.dp, if (selected) CtrlColors.Accent else CtrlColors.ControlOutline, shape)
+            .background(if (selected) PulseColors.Strong else CtrlColors.Surface)
+            .border(1.dp, if (selected) PulseColors.Strong else CtrlColors.ControlOutline, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = if (selected) CtrlColors.OnAccent else CtrlColors.Text, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = if (selected) PulseColors.OnStrong else CtrlColors.Text, maxLines = 1)
     }
 }
 
@@ -442,7 +443,7 @@ fun CtrlBottomBar(
                     .height(48.dp)
                     .then(if (selected) Modifier else Modifier.width(48.dp))
                     .clip(itemShape)
-                    .background(if (selected) CtrlColors.Accent else Color.Transparent)
+                    .background(if (selected) PulseColors.Strong else Color.Transparent)
                     .selectable(
                         selected = selected,
                         onClick = {
@@ -460,12 +461,12 @@ fun CtrlBottomBar(
                 Icon(
                     if (selected) item.selectedIcon else item.icon,
                     contentDescription = if (selected) null else label,
-                    tint = if (selected) CtrlColors.OnAccent else CtrlColors.Muted,
+                    tint = if (selected) PulseColors.OnStrong else CtrlColors.Muted,
                     modifier = Modifier.size(if (selected) 18.dp else 20.dp),
                 )
                 if (selected) {
                     Spacer(Modifier.width(8.dp))
-                    Text(label, style = MaterialTheme.typography.labelLarge, color = CtrlColors.OnAccent, maxLines = 1)
+                    Text(label, style = MaterialTheme.typography.labelLarge, color = PulseColors.OnStrong, maxLines = 1)
                 }
             }
         }

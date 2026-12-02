@@ -1,5 +1,7 @@
 package com.vknxworks.navictrl.ui.nav
 
+import com.vknxworks.navictrl.ui.theme.pulseGlow
+import com.vknxworks.navictrl.ui.theme.LocalCtrlColors
 import com.vknxworks.navictrl.ui.components.AskForNotificationsOnce
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -209,7 +211,7 @@ private fun MainScaffold() {
     }
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pulseGlow(LocalCtrlColors.current.isDark)) {
             if (maxWidth >= 600.dp) {
                 // Tablets and unfolded foldables: a side rail, with the mini player along the bottom.
                 Row(Modifier.fillMaxSize()) {

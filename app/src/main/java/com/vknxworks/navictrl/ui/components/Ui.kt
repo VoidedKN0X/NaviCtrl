@@ -148,9 +148,9 @@ fun ProfileButton() {
                 Modifier
                     .align(Alignment.BottomEnd)
                     .size(10.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(percent = 50))
                     .background(CtrlColors.Accent)
-                    .border(2.dp, CtrlColors.Background, RoundedCornerShape(4.dp)),
+                    .border(2.dp, CtrlColors.Background, RoundedCornerShape(percent = 50)),
             )
         }
     }
