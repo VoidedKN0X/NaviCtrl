@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.settings
 
+import com.vknxworks.navictrl.ui.theme.pulseBackground
 import com.vknxworks.navictrl.ui.theme.PulseAccent
 import androidx.compose.material3.ButtonDefaults
 import com.vknxworks.navictrl.ui.components.CtrlLabel
@@ -123,8 +124,9 @@ fun SettingsScreen() {
     fun update(t: (AppSettings) -> AppSettings) { scope.launch { c.settings.update(t) } }
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTopBar(stringResource(R.string.settings)) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
@@ -342,8 +344,9 @@ fun AccountsScreen() {
     var removing by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTopBar(stringResource(R.string.servers_and_accounts)) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -406,8 +409,9 @@ fun DownloadsScreen() {
     val pending = mine.filter { it.status != DownloadStatus.DONE }
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             ScreenTopBar(stringResource(R.string.downloads)) {
                 if (mine.isNotEmpty() && !unreadable) TextButton(onClick = { clearing = true }, colors = ButtonDefaults.textButtonColors(contentColor = CtrlColors.AccentText)) { Text(stringResource(R.string.remove_all)) }

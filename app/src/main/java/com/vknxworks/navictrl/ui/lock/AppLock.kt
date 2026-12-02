@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.lock
 
+import com.vknxworks.navictrl.ui.theme.pulseBackground
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
@@ -452,7 +453,7 @@ private fun LegacyLockedScreen() {
         unlock()
     }
     BackHandler { activity?.moveTaskToBack(true) }
-    Surface(Modifier.fillMaxSize().blockTouches(), color = MaterialTheme.colorScheme.background) {
+    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
         Box(Modifier.fillMaxSize().systemBarsPadding().padding(32.dp), contentAlignment = Alignment.Center) {
             Column(
                 Modifier.widthIn(max = 360.dp),
@@ -761,7 +762,7 @@ private fun PinPadScreen(
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onDigit(d)
     }
-    Surface(Modifier.fillMaxSize().blockTouches(), color = CtrlColors.Background) {
+    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
       // At least screen-high, so the keypad sits at the bottom; scrolls when it doesn't fit (landscape, big fonts).
       BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
         val screenHeight = maxHeight

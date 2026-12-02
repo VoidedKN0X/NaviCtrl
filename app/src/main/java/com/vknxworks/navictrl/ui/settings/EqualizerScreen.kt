@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.settings
 
+import com.vknxworks.navictrl.ui.theme.pulseBackground
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
@@ -80,8 +81,9 @@ fun EqualizerScreen() {
     fun update(t: (AppSettings) -> AppSettings) { scope.launch { c.settings.update(t) } }
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTopBar(stringResource(R.string.equalizer)) },
     ) { padding ->
         if (info == null) {

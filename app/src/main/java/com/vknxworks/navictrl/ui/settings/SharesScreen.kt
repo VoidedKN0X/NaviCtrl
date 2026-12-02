@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.settings
 
+import com.vknxworks.navictrl.ui.theme.pulseBackground
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
@@ -71,8 +72,9 @@ fun SharesScreen() {
     var deleting by remember { mutableStateOf<Share?>(null) }
 
     Scaffold(
+        modifier = Modifier.pulseBackground(),
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { ScreenTopBar(stringResource(R.string.share_links)) },
     ) { padding ->
         LoadContent(loader, Modifier.padding(padding)) { list ->

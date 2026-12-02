@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.auth
 
+import com.vknxworks.navictrl.ui.theme.pulseBackground
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.border
 import com.vknxworks.navictrl.ui.components.CtrlBackButton
@@ -161,7 +162,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?) {
     BackHandler(enabled = onCancel != null) { onCancel?.invoke() }
 
     Box(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding().imePadding(),
+        Modifier.fillMaxSize().pulseBackground().systemBarsPadding().imePadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(

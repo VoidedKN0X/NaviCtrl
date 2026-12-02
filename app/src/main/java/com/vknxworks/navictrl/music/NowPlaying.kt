@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.music
 
+import com.vknxworks.navictrl.ui.theme.pulseBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -212,7 +213,7 @@ fun NowPlayingScreen() {
     }
     val starred = stars[song.id] ?: (song.starred != null)
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(CtrlColors.Background)) {
+    BoxWithConstraints(Modifier.fillMaxSize().pulseBackground()) {
         val wide = maxWidth > maxHeight && maxWidth >= 600.dp
         val player: @Composable (Modifier) -> Unit = { mod ->
             Column(mod.statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
