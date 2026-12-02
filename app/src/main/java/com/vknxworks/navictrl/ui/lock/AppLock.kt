@@ -453,7 +453,7 @@ private fun LegacyLockedScreen() {
         unlock()
     }
     BackHandler { activity?.moveTaskToBack(true) }
-    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
+    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
         Box(Modifier.fillMaxSize().systemBarsPadding().padding(32.dp), contentAlignment = Alignment.Center) {
             Column(
                 Modifier.widthIn(max = 360.dp),
@@ -762,7 +762,7 @@ private fun PinPadScreen(
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onDigit(d)
     }
-    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
+    Surface(Modifier.fillMaxSize().blockTouches().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
       // At least screen-high, so the keypad sits at the bottom; scrolls when it doesn't fit (landscape, big fonts).
       BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
         val screenHeight = maxHeight

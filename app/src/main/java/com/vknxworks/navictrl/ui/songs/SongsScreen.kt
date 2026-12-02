@@ -237,7 +237,7 @@ fun SongsScreen() {
                                         modifier = Modifier.weight(1f),
                                         height = 52.dp,
                                         containerColor = CtrlColors.Text,
-                                        contentColor = CtrlColors.Accent,
+                                        contentColor = CtrlColors.Background,
                                     )
                                     Spacer(Modifier.width(10.dp))
                                     CtrlButton(
@@ -315,7 +315,7 @@ private fun DownloadedSongs(sort: SongSort, asc: Boolean) {
                         modifier = Modifier.weight(1f),
                         height = 52.dp,
                         containerColor = CtrlColors.Text,
-                        contentColor = CtrlColors.Accent,
+                        contentColor = CtrlColors.Background,
                     )
                     Spacer(Modifier.width(10.dp))
                     CtrlButton(
