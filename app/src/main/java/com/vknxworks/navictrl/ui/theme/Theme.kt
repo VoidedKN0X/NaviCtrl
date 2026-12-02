@@ -67,12 +67,12 @@ val LocalCtrlColors = staticCompositionLocalOf { CtrlColors.Dark }
  */
 object CtrlColors {
     /** The one accent colour. */
-    val AccentFill = Color(0xFFFB923C)
+    val AccentFill get() = PulseAccent.fill(Color(0xFFFB923C))
     /** The accent as text on light backgrounds, where the fill colour would be too pale to read. */
-    val AccentInk = Color(0xFFC2410C)
+    val AccentInk get() = PulseAccent.ink(Color(0xFFC2410C))
     private val Ink = Color(0xFF000000)
 
-    val Dark = CtrlPalette(
+    val Dark get() = CtrlPalette(
         isDark = true,
         accent = AccentFill,
         onAccent = Ink,
@@ -96,7 +96,7 @@ object CtrlColors {
         barFill = Color(0xFF111215).copy(alpha = 0.92f),
     )
 
-    val Light = CtrlPalette(
+    val Light get() = CtrlPalette(
         isDark = false,
         accent = AccentFill,
         onAccent = Ink,
@@ -276,6 +276,8 @@ val Gutter = 20.dp
  */
 @Composable
 fun NaviCtrlTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val pulseContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.remember(pulseContext.resources.configuration) { PulseAccent.load(pulseContext); 0 }
     val palette = if (dark) CtrlColors.Dark else CtrlColors.Light
     val selection = TextSelectionColors(handleColor = palette.accentText, backgroundColor = palette.accent.copy(alpha = 0.35f))
     MaterialTheme(colorScheme = if (dark) DarkScheme else LightScheme, typography = AppTypography, shapes = AppShapes) {

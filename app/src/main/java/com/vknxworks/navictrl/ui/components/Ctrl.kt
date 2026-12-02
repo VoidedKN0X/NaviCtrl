@@ -85,16 +85,7 @@ val LocalBottomClearance = compositionLocalOf { 0.dp }
 /** "NAVI/CTRL", with the slash in the accent colour. */
 @Composable
 fun CtrlWordmark(name: String = "NAVI", modifier: Modifier = Modifier) {
-    Text(
-        buildAnnotatedString {
-            append(name)
-            withStyle(SpanStyle(color = CtrlColors.AccentText)) { append("/") }
-            append("CTRL")
-        },
-        style = CtrlType.Wordmark,
-        color = CtrlColors.Text,
-        modifier = modifier,
-    )
+    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
 }
 
 /** Section label: mono, upper case, wide tracking, muted. */
@@ -213,15 +204,13 @@ fun CtrlSubTopBar(
 @Composable
 fun CtrlCard(
     modifier: Modifier = Modifier,
-    padding: PaddingValues = PaddingValues(16.dp),
+    padding: PaddingValues = PaddingValues(vertical = 16.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier
             .clip(CtrlShapes.Card)
-            .background(CtrlColors.Surface)
-            .border(1.dp, CtrlColors.Outline, CtrlShapes.Card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
@@ -237,19 +226,18 @@ fun CtrlHeroCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    CompositionLocalProvider(LocalContentColor provides CtrlColors.OnAccent) {
+    CompositionLocalProvider(LocalContentColor provides CtrlColors.Text) {
         Column(
             modifier
                 .clip(CtrlShapes.Hero)
-                .background(CtrlColors.Accent)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(18.dp),
+                .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (label != null || trailingLabel != null) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    CtrlLabel(label.orEmpty(), Modifier.weight(1f), color = CtrlColors.OnAccent)
-                    if (trailingLabel != null) CtrlLabel(trailingLabel, color = CtrlColors.OnAccent)
+                    CtrlLabel(label.orEmpty(), Modifier.weight(1f), color = CtrlColors.Text)
+                    if (trailingLabel != null) CtrlLabel(trailingLabel, color = CtrlColors.Text)
                 }
             }
             content()

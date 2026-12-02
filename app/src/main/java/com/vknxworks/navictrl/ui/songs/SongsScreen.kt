@@ -223,7 +223,7 @@ fun SongsScreen() {
                                 Text(
                                     NumberFormat.getIntegerInstance().format(total),
                                     style = CtrlType.BigNumber,
-                                    color = CtrlColors.OnAccent,
+                                    color = CtrlColors.Text,
                                     maxLines = 1,
                                     modifier = Modifier.semantics {
                                         contentDescription = summary
@@ -236,7 +236,7 @@ fun SongsScreen() {
                                         icon = Icons.Filled.Shuffle,
                                         modifier = Modifier.weight(1f),
                                         height = 52.dp,
-                                        containerColor = CtrlColors.OnAccent,
+                                        containerColor = CtrlColors.Text,
                                         contentColor = CtrlColors.Accent,
                                     )
                                     Spacer(Modifier.width(10.dp))
@@ -246,8 +246,8 @@ fun SongsScreen() {
                                         icon = Icons.Filled.PlayArrow,
                                         height = 52.dp,
                                         containerColor = Color.Transparent,
-                                        contentColor = CtrlColors.OnAccent,
-                                        borderColor = CtrlColors.OnAccent,
+                                        contentColor = CtrlColors.Text,
+                                        borderColor = CtrlColors.Text,
                                     )
                                 }
                             }
@@ -306,7 +306,7 @@ private fun DownloadedSongs(sort: SongSort, asc: Boolean) {
                 label = stringResource(R.string.downloaded),
                 trailingLabel = sortDescription(sort, asc),
             ) {
-                Text(NumberFormat.getIntegerInstance().format(songs.size), style = CtrlType.BigNumber, color = CtrlColors.OnAccent, maxLines = 1)
+                Text(NumberFormat.getIntegerInstance().format(songs.size), style = CtrlType.BigNumber, color = CtrlColors.Text, maxLines = 1)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     CtrlButton(
                         stringResource(R.string.shuffle),
@@ -314,7 +314,7 @@ private fun DownloadedSongs(sort: SongSort, asc: Boolean) {
                         icon = Icons.Filled.Shuffle,
                         modifier = Modifier.weight(1f),
                         height = 52.dp,
-                        containerColor = CtrlColors.OnAccent,
+                        containerColor = CtrlColors.Text,
                         contentColor = CtrlColors.Accent,
                     )
                     Spacer(Modifier.width(10.dp))
@@ -324,8 +324,8 @@ private fun DownloadedSongs(sort: SongSort, asc: Boolean) {
                         icon = Icons.Filled.PlayArrow,
                         height = 52.dp,
                         containerColor = Color.Transparent,
-                        contentColor = CtrlColors.OnAccent,
-                        borderColor = CtrlColors.OnAccent,
+                        contentColor = CtrlColors.Text,
+                        borderColor = CtrlColors.Text,
                     )
                 }
             }
