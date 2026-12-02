@@ -190,13 +190,8 @@ private fun schemeFor(c: CtrlPalette): ColorScheme {
 private val DarkScheme get() = schemeFor(CtrlColors.Dark)
 private val LightScheme get() = schemeFor(CtrlColors.Light)
 
-/** Instrument Sans: all UI text and headings. */
-val InstrumentSans = FontFamily(
-    instrumentSansFont(400),
-    instrumentSansFont(500),
-    instrumentSansFont(600),
-    instrumentSansFont(700),
-)
+/** The phone's own system font (Roboto, or the manufacturer's): all UI text and headings. */
+val SystemSans: FontFamily = FontFamily.Default
 
 /** JetBrains Mono: numbers, data readouts, section labels and the wordmark. */
 val JetBrainsMono = FontFamily(
@@ -206,7 +201,7 @@ val JetBrainsMono = FontFamily(
 )
 
 private fun sg(size: Int, line: Int, weight: FontWeight, tracking: Double = 0.0) = TextStyle(
-    fontFamily = InstrumentSans,
+    fontFamily = SystemSans,
     fontSize = size.sp,
     lineHeight = line.sp,
     fontWeight = weight,
@@ -234,16 +229,16 @@ private val AppTypography = Typography(
 /** Extra text styles of the Signal type scale that Material's Typography has no slot for. */
 object CtrlType {
     /** Section labels: mono, upper case, wide tracking, muted. */
-    val Label = TextStyle(fontFamily = InstrumentSans, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.em)
+    val Label = TextStyle(fontFamily = SystemSans, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.em)
     /** "NAVI/CTRL" in the top bar. */
-    val Wordmark = TextStyle(fontFamily = InstrumentSans, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.em)
+    val Wordmark = TextStyle(fontFamily = SystemSans, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.em)
     /** Small mono readouts: times, counts, track numbers, server addresses. */
-    val Mono = TextStyle(fontFamily = InstrumentSans, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
-    val MonoStrong = TextStyle(fontFamily = InstrumentSans, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+    val Mono = TextStyle(fontFamily = SystemSans, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
+    val MonoStrong = TextStyle(fontFamily = SystemSans, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
     /** Big numeric readouts. */
-    val BigNumber = TextStyle(fontFamily = InstrumentSans, fontSize = 64.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.05).em)
+    val BigNumber = TextStyle(fontFamily = SystemSans, fontSize = 64.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.05).em)
     /** PIN keypad digits. */
-    val Key = TextStyle(fontFamily = InstrumentSans, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium)
+    val Key = TextStyle(fontFamily = SystemSans, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium)
 }
 
 /** Corner radii of the Signal shapes. */
@@ -285,13 +280,3 @@ fun NaviCtrlTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable ()
     }
 }
 
-/**
- * Instrument Sans at [weight], from the one variable font file (300 to 700): one file covers every weight the
- * app uses, instead of a separate file for each.
- */
-@OptIn(ExperimentalTextApi::class)
-private fun instrumentSansFont(weight: Int) = Font(
-    R.font.instrument_sans,
-    FontWeight(weight),
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
-)

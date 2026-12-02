@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.components
 
+import androidx.compose.ui.draw.shadow
 import com.vknxworks.navictrl.ui.theme.PulseColors
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
@@ -410,51 +411,53 @@ fun CtrlBottomBar(
 ) {
     val haptics = LocalHapticFeedback.current
     val shape = CtrlShapes.Card
-    Row(
-        modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .clip(shape)
-            .background(CtrlColors.BarFill)
-            .border(1.dp, CtrlColors.ControlOutline, shape)
-            .padding(horizontal = 8.dp)
-            .selectableGroup(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        items.forEachIndexed { i, item ->
-            val selected = i == selectedIndex
-            val label = stringResource(item.label)
-            val itemShape = CtrlShapes.Button
-            Row(
-                Modifier
-                    .height(48.dp)
-                    .then(if (selected) Modifier else Modifier.width(48.dp))
-                    .clip(itemShape)
-                    .background(if (selected) PulseColors.Strong else Color.Transparent)
-                    .selectable(
-                        selected = selected,
-                        onClick = {
-                            if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelect(i)
-                        },
-                        role = Role.Tab,
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = true),
+    // Pulse: a floating pill only as wide as its tabs, centred, translucent, with a soft shadow.
+    Box(modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
+                .height(60.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .background(PulseColors.Bar)
+                .padding(horizontal = 6.dp)
+                .selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            items.forEachIndexed { i, item ->
+                val selected = i == selectedIndex
+                val label = stringResource(item.label)
+                val itemShape = RoundedCornerShape(percent = 50)
+                Row(
+                    Modifier
+                        .height(48.dp)
+                        .then(if (selected) Modifier else Modifier.width(48.dp))
+                        .clip(itemShape)
+                        .background(if (selected) PulseColors.Strong else Color.Transparent)
+                        .selectable(
+                            selected = selected,
+                            onClick = {
+                                if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(i)
+                            },
+                            role = Role.Tab,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(bounded = true),
+                        )
+                        .padding(horizontal = if (selected) 18.dp else 0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        if (selected) item.selectedIcon else item.icon,
+                        contentDescription = if (selected) null else label,
+                        tint = if (selected) PulseColors.OnStrong else CtrlColors.Muted,
+                        modifier = Modifier.size(if (selected) 18.dp else 20.dp),
                     )
-                    .padding(horizontal = if (selected) 18.dp else 0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Icon(
-                    if (selected) item.selectedIcon else item.icon,
-                    contentDescription = if (selected) null else label,
-                    tint = if (selected) PulseColors.OnStrong else CtrlColors.Muted,
-                    modifier = Modifier.size(if (selected) 18.dp else 20.dp),
-                )
-                if (selected) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(label, style = MaterialTheme.typography.labelLarge, color = PulseColors.OnStrong, maxLines = 1)
+                    if (selected) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(label, style = MaterialTheme.typography.labelLarge, color = PulseColors.OnStrong, maxLines = 1)
+                    }
                 }
             }
         }

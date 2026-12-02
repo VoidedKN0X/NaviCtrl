@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.components
 
+import com.vknxworks.navictrl.ui.theme.PulseColors
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -103,12 +104,12 @@ fun TabTitle(
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = if (padded) Gutter else 0.dp).padding(top = 12.dp, bottom = 12.dp)) {
         CtrlTopBar(showProfile = showProfile, actions = trailing)
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(2.dp))
         if (label != null) {
             CtrlLabel(label)
             Spacer(Modifier.height(6.dp))
         }
-        Text(title, style = MaterialTheme.typography.headlineLarge, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -213,9 +214,9 @@ private fun GroupRowContent(
     ) {
         if (icon != null) {
             Box(
-                Modifier.size(36.dp).clip(CtrlShapes.Badge).background(CtrlColors.Raised),
+                Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(PulseColors.Tile),
                 contentAlignment = Alignment.Center,
-            ) { Icon(icon, null, Modifier.size(20.dp), tint = iconTint) }
+            ) { Icon(icon, null, Modifier.size(18.dp), tint = if (iconTint == CtrlColors.Muted) CtrlColors.Text else iconTint) }
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

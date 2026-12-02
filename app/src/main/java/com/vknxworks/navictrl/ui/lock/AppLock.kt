@@ -731,7 +731,7 @@ private fun PinSetupScreen(
 }
 
 private val LockTitle = androidx.compose.ui.text.TextStyle(
-    fontFamily = com.vknxworks.navictrl.ui.theme.InstrumentSans,
+    fontFamily = com.vknxworks.navictrl.ui.theme.SystemSans,
     fontSize = 36.sp,
     lineHeight = 40.sp,
     fontWeight = FontWeight.Bold,
