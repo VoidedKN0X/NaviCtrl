@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.nav
 
+import com.vknxworks.navictrl.ui.theme.PulseStatusBar
 import com.vknxworks.navictrl.ui.theme.pulseGlow
 import com.vknxworks.navictrl.ui.theme.LocalCtrlColors
 import com.vknxworks.navictrl.ui.components.AskForNotificationsOnce
@@ -255,6 +256,7 @@ private fun MainScaffold() {
                     onOpenNowPlaying = { navigator.navigate(NowPlayingRoute) },
                 )
             }
+            PulseStatusBar(LocalCtrlColors.current.isDark)
         }
     }
 }
