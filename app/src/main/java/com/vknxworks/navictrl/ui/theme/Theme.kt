@@ -187,8 +187,8 @@ private fun schemeFor(c: CtrlPalette): ColorScheme {
     )
 }
 
-private val DarkScheme = schemeFor(CtrlColors.Dark)
-private val LightScheme = schemeFor(CtrlColors.Light)
+private val DarkScheme get() = schemeFor(CtrlColors.Dark)
+private val LightScheme get() = schemeFor(CtrlColors.Light)
 
 /** Instrument Sans: all UI text and headings. */
 val InstrumentSans = FontFamily(
