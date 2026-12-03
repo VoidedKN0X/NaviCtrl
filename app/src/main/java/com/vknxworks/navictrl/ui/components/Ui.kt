@@ -1,4 +1,5 @@
 package com.vknxworks.navictrl.ui.components
+import com.vknxworks.navictrl.ui.theme.glass
 
 import com.vknxworks.navictrl.ui.theme.PulseColors
 import androidx.compose.foundation.Canvas
@@ -176,7 +177,7 @@ fun Group(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(CtrlShapes.Card),
+                .glass(),
         ) {
             // Every row draws a hairline on its top edge; the first one sits on the card's own border.
             content()
