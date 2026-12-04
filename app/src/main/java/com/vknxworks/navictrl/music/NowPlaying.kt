@@ -1,4 +1,12 @@
 package com.vknxworks.navictrl.music
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import com.vknxworks.navictrl.ui.theme.secretTaps
+import com.vknxworks.navictrl.ui.theme.EggKind
+import com.vknxworks.navictrl.ui.theme.rememberEgg
 
 import com.vknxworks.navictrl.ui.theme.pulseBackground
 import androidx.compose.foundation.background
@@ -234,13 +242,27 @@ fun NowPlayingScreen() {
                     CtrlSquareButton(Icons.Filled.MoreVert, stringResource(R.string.more), onClick = { menu = true })
                 }
                 Spacer(Modifier.height(24.dp))
-                val artShape = RoundedCornerShape(28.dp)
+                // Easter egg: tap the artwork 7 times and it turns into a spinning record.
+                var vinyl by rememberSaveable { mutableStateOf(false) }
+                val vinylEgg = rememberEgg()
+                val vinylText = stringResource(R.string.egg_vinyl)
+                val spin by rememberInfiniteTransition(label = "vinyl").animateFloat(
+                    0f, 360f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "spin",
+                )
+                val artShape = if (vinyl) CircleShape else RoundedCornerShape(28.dp)
                 Box(
-                    Modifier.widthIn(max = 440.dp).fillMaxWidth().aspectRatio(1f).clip(artShape)
+                    Modifier.widthIn(max = 440.dp).fillMaxWidth().aspectRatio(1f)
+                        .graphicsLayer { if (vinyl && s.isPlaying) rotationZ = spin }
+                        .clip(artShape)
                         .background(CtrlColors.Surface)
                         .border(1.dp, CtrlColors.Outline, artShape)
+                        .secretTaps { vinyl = !vinyl; if (vinyl) vinylEgg.fire(vinylText, EggKind.Note) }
                         .clickable(enabled = !song.albumId.isNullOrBlank()) { nav.album(song.albumId) },
-                ) { ArtImage(art, Modifier.fillMaxSize(), placeholderIcon = Icons.Outlined.MusicNote) }
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ArtImage(art, Modifier.fillMaxSize(), placeholderIcon = Icons.Outlined.MusicNote)
+                    if (vinyl) Box(Modifier.size(34.dp).clip(CircleShape).background(CtrlColors.Background).border(6.dp, CtrlColors.Surface, CircleShape))
+                }
                 Spacer(Modifier.height(24.dp))
                 Row(Modifier.widthIn(max = 440.dp).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
