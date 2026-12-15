@@ -236,4 +236,4 @@ NaviCtrl is licensed under the [GNU General Public License v3.0](LICENSE). © VK
 
 NaviCtrl is an independent app and isn't made by or affiliated with the Navidrome project.
 
-The [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) font is bundled with the app and licensed under the SIL Open Font License 1.1; see `FONT-LICENSE-JetBrainsMono.txt`.
+NaviCtrl bundles no fonts: it uses your phone's own fonts.

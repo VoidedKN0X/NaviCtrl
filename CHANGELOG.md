@@ -4,6 +4,19 @@ What changed in each NaviCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.20.2 (2026-12-16)
+
+Checked on a phone (Android 17) against Navidrome's public demo server: signing in, the tabs, Back, large text and landscape.
+
+### Fixed
+- **Large text and display size: every tab fits.** The selected tab's label now gives way (it is left out when it doesn't fit whole) instead of pushing the last tab out of the bar. The tab keeps its name for TalkBack.
+- **Settings switches show their whole explanation** instead of cutting it after three lines.
+- **Empty and error messages stay clear of the tab bar** and scroll when they don't fit (large text, landscape).
+- **Landscape: nothing sits under the navigation buttons or the camera cutout.** The background still runs edge to edge.
+
+### Documentation
+- README: NaviCtrl bundles no fonts (it uses your phone's), so the font licence note and the unused licence files are gone.
+
 ## v0.20.1 (2026-12-15)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.

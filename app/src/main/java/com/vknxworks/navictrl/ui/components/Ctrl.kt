@@ -1,4 +1,6 @@
 package com.vknxworks.navictrl.ui.components
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import com.vknxworks.navictrl.ui.theme.islandToggle
 import com.vknxworks.navictrl.ui.theme.islandTrack
 import com.vknxworks.navictrl.ui.theme.islandBar
@@ -432,8 +434,11 @@ fun CtrlBottomBar(
                 val selected = i == selectedIndex
                 val label = stringResource(item.label)
                 val itemShape = RoundedCornerShape(percent = 50)
+                // The selected tab's label gives way first (big fonts, display size, long translations): the other
+                // tabs keep their 48 dp and are never squeezed out of the bar.
+                var labelFits by remember(item.label) { mutableStateOf(true) }
                 Row(
-                    Modifier
+                    (if (selected) Modifier.weight(1f, fill = false) else Modifier)
                         .height(48.dp)
                         .then(if (selected) Modifier else Modifier.width(48.dp))
                         .clip(itemShape)
@@ -454,13 +459,17 @@ fun CtrlBottomBar(
                 ) {
                     Icon(
                         if (selected) item.selectedIcon else item.icon,
-                        contentDescription = if (selected) null else label,
+                        contentDescription = if (selected && labelFits) null else label,
                         tint = if (selected) PulseColors.TabInk else CtrlColors.Muted,
                         modifier = Modifier.size(if (selected) 18.dp else 20.dp),
                     )
-                    if (selected) {
+                    // The label only when it fits whole (a cut-off label helps nobody); the icon keeps the name for TalkBack.
+                    if (selected && labelFits) {
                         Spacer(Modifier.width(8.dp))
-                        Text(label, style = MaterialTheme.typography.labelLarge, color = PulseColors.TabInk, maxLines = 1)
+                        Text(
+                            label, style = MaterialTheme.typography.labelLarge, color = PulseColors.TabInk, maxLines = 1, softWrap = false,
+                            overflow = TextOverflow.Clip, onTextLayout = { if (it.hasVisualOverflow) labelFits = false },
+                        )
                     }
                 }
             }

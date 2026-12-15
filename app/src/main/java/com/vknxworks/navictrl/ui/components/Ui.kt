@@ -202,6 +202,7 @@ private fun GroupRowContent(
     titleColor: Color,
     showChevron: Boolean,
     modifier: Modifier,
+    subtitleMaxLines: Int = 3,
     trailing: (@Composable () -> Unit)?,
 ) {
     Row(
@@ -233,7 +234,7 @@ private fun GroupRowContent(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = CtrlColors.Muted,
-                    maxLines = 3,
+                    maxLines = subtitleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -261,7 +262,7 @@ fun GroupRow(
     GroupRowContent(
         title, subtitle, icon, iconTint, titleColor, showChevron,
         if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
-        trailing,
+        trailing = trailing,
     )
 }
 
@@ -271,6 +272,8 @@ fun GroupSwitch(title: String, subtitle: String? = null, checked: Boolean, icon:
     GroupRowContent(
         title, subtitle, icon, CtrlColors.AccentText, CtrlColors.Text, showChevron = false,
         modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        // A switch's explanation is read before turning it on or off: never cut short.
+        subtitleMaxLines = Int.MAX_VALUE,
     ) { CtrlSwitch(checked, onCheckedChange = null) }
 }
 
