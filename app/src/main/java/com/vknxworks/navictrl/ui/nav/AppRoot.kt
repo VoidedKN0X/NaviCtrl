@@ -298,7 +298,7 @@ private fun PhoneLayout(
                     .onSizeChanged { overlayHeight = with(density) { it.height.toDp() } }
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = if (showTabs) 28.dp else 8.dp),
+                    .padding(bottom = if (showTabs) 12.dp else 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
