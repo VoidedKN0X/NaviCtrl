@@ -469,7 +469,7 @@ private fun PanelButton(icon: ImageVector, label: String, selected: Boolean = fa
     ) {
         Icon(icon, null, Modifier.size(18.dp), tint = if (selected) CtrlColors.OnAccent else CtrlColors.Text)
         Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) CtrlColors.OnAccent else CtrlColors.Text, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) CtrlColors.OnAccent else CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -54,8 +54,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -224,7 +226,7 @@ fun SongsScreen() {
                                     NumberFormat.getIntegerInstance().format(total),
                                     style = CtrlType.BigNumber,
                                     color = CtrlColors.Text,
-                                    maxLines = 1,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = CtrlType.BigNumber.fontSize * 0.6f, maxFontSize = CtrlType.BigNumber.fontSize, stepSize = 1.sp),
                                     modifier = Modifier.semantics {
                                         contentDescription = summary
                                     },
@@ -306,7 +308,7 @@ private fun DownloadedSongs(sort: SongSort, asc: Boolean) {
                 label = stringResource(R.string.downloaded),
                 trailingLabel = sortDescription(sort, asc),
             ) {
-                Text(NumberFormat.getIntegerInstance().format(songs.size), style = CtrlType.BigNumber, color = CtrlColors.Text, maxLines = 1)
+                Text(NumberFormat.getIntegerInstance().format(songs.size), style = CtrlType.BigNumber, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = CtrlType.BigNumber.fontSize * 0.6f, maxFontSize = CtrlType.BigNumber.fontSize, stepSize = 1.sp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     CtrlButton(
                         stringResource(R.string.shuffle),

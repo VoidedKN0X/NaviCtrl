@@ -359,7 +359,7 @@ fun RoundAction(
             label,
             style = MaterialTheme.typography.labelMedium,
             color = if (active) CtrlColors.AccentText else CtrlColors.Muted,
-            maxLines = 1,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }

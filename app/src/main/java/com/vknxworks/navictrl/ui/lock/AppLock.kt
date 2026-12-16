@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.lock
 
+import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.navictrl.ui.theme.pulseBackground
 import android.app.Activity
 import android.app.KeyguardManager
@@ -814,7 +815,7 @@ private fun PinPadScreen(
                             Icon(Icons.Outlined.Fingerprint, null, Modifier.size(26.dp), tint = CtrlColors.AccentText)
                         }
                         showConfirm -> KeyBox(keyMod, enabled = enabled, fill = CtrlColors.Accent, outline = CtrlColors.Accent, onClick = onConfirm) {
-                            Text(confirmLabel.uppercase(), style = CtrlType.Label.copy(fontWeight = FontWeight.SemiBold), color = CtrlColors.OnAccent, maxLines = 1)
+                            Text(confirmLabel.uppercase(), style = CtrlType.Label.copy(fontWeight = FontWeight.SemiBold), color = CtrlColors.OnAccent, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = (CtrlType.Label.copy(fontWeight = FontWeight.SemiBold)).fontSize * 0.6f, maxFontSize = (CtrlType.Label.copy(fontWeight = FontWeight.SemiBold)).fontSize, stepSize = 1.sp))
                         }
                         else -> Spacer(keyMod)
                     }

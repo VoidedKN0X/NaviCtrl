@@ -93,7 +93,7 @@ val LocalBottomClearance = compositionLocalOf { 0.dp }
 /** "NAVI/CTRL", with the slash in the accent colour. */
 @Composable
 fun CtrlWordmark(name: String = "NAVI", modifier: Modifier = Modifier) {
-    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** Section label: mono, upper case, wide tracking, muted. */
@@ -352,7 +352,7 @@ fun CtrlChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = if (selected) PulseColors.OnStrong else CtrlColors.Text, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = if (selected) PulseColors.OnStrong else CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
