@@ -98,6 +98,12 @@ No server? Tap **Use music on this phone** on the sign-in screen to play the son
 
 Downloads, **Settings**, accounts, sign out and (for admins) **Scan for new music** are behind your profile picture at the top right.
 
+## Tips and troubleshooting
+
+- **Plain HTTP** works, but the app warns you first because your password would be sent unencrypted.
+- **Start a mix from this song** (in a song's menu) needs Last.fm set up in Navidrome.
+- **Scrobbling** and play counts use **Settings > Report what I play**; Last.fm and ListenBrainz are linked in Navidrome itself.
+
 ## App lock
 
 Turn it on under your profile picture › **Settings > Privacy and security > App lock**. It's off until you turn it on.
@@ -120,12 +126,6 @@ The sign-in screen and the lock and PIN screens are always kept out of screensho
 
 While the lock, PIN or sign-in screen or a "can't be undone" confirmation is showing, other apps' floating windows (chat heads, overlays) are hidden so nothing can cover it, and apps that read the screen through accessibility can't see the PIN or lock screen; real accessibility tools such as screen readers still work, and password managers can still fill the sign-in screen.
 
-## Tips and troubleshooting
-
-- **Plain HTTP** works, but the app warns you first because your password would be sent unencrypted.
-- **Start a mix from this song** (in a song's menu) needs Last.fm set up in Navidrome.
-- **Scrobbling** and play counts use **Settings > Report what I play**; Last.fm and ListenBrainz are linked in Navidrome itself.
-
 ## Privacy
 
 **Telemetry-free.** NaviCtrl has no analytics, crash reporting, usage stats or tracking of any kind. It talks to your own Navidrome server, and to one other service only for lyrics your server doesn't have (see below): cover art, similar songs and your server's lyrics all come through your server, and scrobbles to Last.fm and ListenBrainz are sent by Navidrome, not by the app. Your password is stored encrypted on the phone (and with your app PIN while the app lock is on), because Navidrome's music API needs it to sign every request; it's only ever sent to your server: as a salted hash for music requests, and as is (over your server's connection) when signing in to Navidrome's own API for the Songs tab and admin features.
@@ -139,6 +139,10 @@ While the lock, PIN or sign-in screen or a "can't be undone" confirmation is sho
 - **No backups:** Android doesn't back up NaviCtrl's data or move it to a new phone.
 
 **Google-free.** No Google Play services, Firebase or other Google libraries, and nothing ever goes to Google. Every build checks its dependencies for them, and release builds write nothing about you to the phone's log.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/NaviCtrl/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
 ## How NaviCtrl is made
 
