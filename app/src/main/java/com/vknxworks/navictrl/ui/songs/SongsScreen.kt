@@ -208,6 +208,7 @@ fun SongsScreen() {
             total == 0 -> MessageView(Icons.Outlined.MusicNote, stringResource(R.string.no_songs_yet), stringResource(R.string.once_navidrome_has_scanned_your_music))
             else -> key(pagerKey) {
                 val listState = rememberLazyListState()
+                com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.SongsRoute, listState)
                 PullToRefreshBox(isRefreshing = false, onRefresh = { refreshCount++ }, modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = listState,
@@ -301,7 +302,9 @@ private fun DownloadedSongs(sort: SongSort, asc: Boolean) {
         MessageView(Icons.Outlined.DownloadForOffline, stringResource(R.string.no_downloads), stringResource(R.string.download_songs_albums_or_playlists_from))
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp + LocalBottomClearance.current)) {
+    val topList = androidx.compose.foundation.lazy.rememberLazyListState()
+    com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.SongsRoute, topList)
+    LazyColumn(Modifier.fillMaxSize(), state = topList, contentPadding = PaddingValues(bottom = 24.dp + LocalBottomClearance.current)) {
         item(key = "header") {
             CtrlHeroCard(
                 Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, bottom = 16.dp),

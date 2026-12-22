@@ -265,15 +265,24 @@ fun FavouritesScreen() {
             LoadContent(loader) { starred ->
                 val bottom = PaddingValues(bottom = 24.dp + LocalBottomClearance.current)
                 when (tab) {
-                    FavTab.SONGS -> if (starred.song.isEmpty()) Empty(stringResource(R.string.tap_the_heart_on_any_song)) else
-                        LazyColumn(Modifier.fillMaxSize(), contentPadding = bottom) {
+                    FavTab.SONGS -> if (starred.song.isEmpty()) Empty(stringResource(R.string.tap_the_heart_on_any_song)) else {
+                        val topList = androidx.compose.foundation.lazy.rememberLazyListState()
+                        com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.FavouritesRoute, topList)
+                        LazyColumn(Modifier.fillMaxSize(), state = topList, contentPadding = bottom) {
                             item { PlayShuffleRow(onPlay = { c.music.play(starred.song) }, onShuffle = { c.music.shuffle(starred.song) }) }
                             itemsIndexed(starred.song, key = { _, s -> s.id }) { i, s -> SongRow(s, onClick = { c.music.play(starred.song, i) }) }
                         }
-                    FavTab.ALBUMS -> if (starred.album.isEmpty()) Empty(stringResource(R.string.favourite_albums_show_up_here)) else
-                        LazyColumn(Modifier.fillMaxSize(), contentPadding = bottom) { items(starred.album, key = { it.id }) { AlbumRow(it) } }
-                    FavTab.ARTISTS -> if (starred.artist.isEmpty()) Empty(stringResource(R.string.favourite_artists_show_up_here)) else
-                        LazyColumn(Modifier.fillMaxSize(), contentPadding = bottom) { items(starred.artist, key = { it.id }) { ArtistRow(it) } }
+                    }
+                    FavTab.ALBUMS -> if (starred.album.isEmpty()) Empty(stringResource(R.string.favourite_albums_show_up_here)) else {
+                        val topList = androidx.compose.foundation.lazy.rememberLazyListState()
+                        com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.FavouritesRoute, topList)
+                        LazyColumn(Modifier.fillMaxSize(), state = topList, contentPadding = bottom) { items(starred.album, key = { it.id }) { AlbumRow(it) } }
+                    }
+                    FavTab.ARTISTS -> if (starred.artist.isEmpty()) Empty(stringResource(R.string.favourite_artists_show_up_here)) else {
+                        val topList = androidx.compose.foundation.lazy.rememberLazyListState()
+                        com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.FavouritesRoute, topList)
+                        LazyColumn(Modifier.fillMaxSize(), state = topList, contentPadding = bottom) { items(starred.artist, key = { it.id }) { ArtistRow(it) } }
+                    }
                 }
             }
         }

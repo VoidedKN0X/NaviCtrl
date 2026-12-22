@@ -280,7 +280,7 @@ fun NaviCtrlTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable ()
     val palette = if (dark) CtrlColors.Dark else CtrlColors.Light
     val selection = TextSelectionColors(handleColor = palette.accentText, backgroundColor = palette.accent.copy(alpha = 0.35f))
     MaterialTheme(colorScheme = if (dark) DarkScheme else LightScheme, typography = AppTypography, shapes = AppShapes) {
-        CompositionLocalProvider(LocalCtrlColors provides palette, LocalTextSelectionColors provides selection, content = content)
+        CompositionLocalProvider(LocalCtrlColors provides palette, LocalTextSelectionColors provides selection, content = { NoKeyboardLearning(content) })
     }
 }
 

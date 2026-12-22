@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vknxworks.navictrl.R
 import com.vknxworks.navictrl.ui.nav.LocalNavigator
 import com.vknxworks.navictrl.ui.theme.CtrlColors
@@ -334,7 +335,11 @@ fun CtrlButton(
             Icon(icon, null, Modifier.size(20.dp), tint = fg)
             Spacer(Modifier.width(10.dp))
         }
-        Text(text, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // A label that doesn't fit (large text, a long translation in half a row) gets smaller before it is cut.
+        Text(
+            text, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize, stepSize = 1.sp),
+        )
     }
 }
 
@@ -418,7 +423,11 @@ fun CtrlBottomBar(
     val haptics = LocalHapticFeedback.current
     val shape = CtrlShapes.Card
     // Pulse: a floating pill only as wide as its tabs, centred, translucent, with a soft shadow.
-    Box(modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+        // What is left for the selected tab's name: the bar's width less its padding, the other tabs and this tab's icon.
+        val labelStyle = MaterialTheme.typography.labelLarge
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val labelRoom = constraints.maxWidth - with(androidx.compose.ui.platform.LocalDensity.current) { (12 + (items.size - 1) * 50 + 36 + 20 + 14).dp.roundToPx() }
         Row(
             Modifier
                 .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
@@ -436,7 +445,8 @@ fun CtrlBottomBar(
                 val itemShape = RoundedCornerShape(percent = 50)
                 // The selected tab's label gives way first (big fonts, display size, long translations): the other
                 // tabs keep their 48 dp and are never squeezed out of the bar.
-                var labelFits by remember(item.label) { mutableStateOf(true) }
+                // Measured each time, never remembered: a name that didn't fit once (while the bar was still settling) isn't lost.
+                val labelFits = !selected || measurer.measure(label, labelStyle, maxLines = 1, softWrap = false).size.width <= labelRoom
                 Row(
                     (if (selected) Modifier.weight(1f, fill = false) else Modifier)
                         .height(48.dp)
@@ -468,7 +478,7 @@ fun CtrlBottomBar(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             label, style = MaterialTheme.typography.labelLarge, color = PulseColors.TabInk, maxLines = 1, softWrap = false,
-                            overflow = TextOverflow.Clip, onTextLayout = { if (it.hasVisualOverflow) labelFits = false },
+                            overflow = TextOverflow.Clip,
                         )
                     }
                 }

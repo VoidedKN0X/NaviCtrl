@@ -113,10 +113,11 @@ class LyricsRepository(
                 file.parentFile?.mkdirs()
                 val tmp = File(file.parentFile, file.name + ".tmp")
                 val plain = ApiJson.encodeToString(CachedLyrics.serializer(), entry).toByteArray(Charsets.UTF_8)
-                // Encrypted when there's a data key; an ordinary file otherwise, as before.
-                val key = keys.get(create = true)
-                val sealed = if (key == null) null else SealedFile.sealChecked(key, plain)
-                tmp.writeBytes(sealed ?: plain)
+                // Only ever encrypted: without a data key (a phone whose secure storage is broken) the lyrics are
+                // simply not kept, and are fetched again next time. What you listen to never lies in a plain file.
+                val key = keys.get(create = true) ?: return@runCatching
+                val sealed = SealedFile.sealChecked(key, plain) ?: return@runCatching
+                tmp.writeBytes(sealed)
                 if (!tmp.renameTo(file)) { tmp.copyTo(file, overwrite = true); tmp.delete() }
                 if (writes++ % 50 == 0) trim()
             }

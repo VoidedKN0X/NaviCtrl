@@ -782,15 +782,19 @@ class MusicController(private val context: Context, private val c: AppContainer)
             runCatching { ApiJson.decodeFromString(SavedQueue.serializer(), text) }.getOrNull()
         }
 
-        /** Saves the queue: encrypted when there's a data key, as an ordinary file otherwise. Never on the main thread. */
+        /**
+         * Saves the queue, only ever encrypted. Without a data key (a phone whose secure storage is broken) the
+         * queue is not kept between starts: what you were listening to never lies in a plain file. Never on the
+         * main thread.
+         */
         private fun writeSavedQueue(file: File, keys: DataKeyStore, saved: SavedQueue) {
             val plain = ApiJson.encodeToString(SavedQueue.serializer(), saved).toByteArray(Charsets.UTF_8)
-            val key = keys.get(create = true)
-            val sealed = if (key == null) null else SealedFile.sealChecked(key, plain)
+            val key = keys.get(create = true) ?: return
+            val sealed = SealedFile.sealChecked(key, plain) ?: return
             synchronized(queueFileLock) {
                 // Written next to the file and then moved over it, so the file is never half-written.
                 val tmp = File(file.parentFile, file.name + ".tmp")
-                tmp.writeBytes(sealed ?: plain)
+                tmp.writeBytes(sealed)
                 if (!tmp.renameTo(file)) {
                     tmp.copyTo(file, overwrite = true)
                     tmp.delete()

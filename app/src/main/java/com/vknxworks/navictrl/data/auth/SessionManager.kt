@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.data.auth
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import android.content.Context
 import android.net.Uri
 import androidx.datastore.preferences.core.edit
@@ -227,6 +228,13 @@ class SessionManager(
         val explicit = raw.startsWith("http://", true) || raw.startsWith("https://", true)
         val url = if (explicit) raw else "https://$raw"
         val client = SubsonicClient(url, username.trim(), password, http)
+        // Plain HTTP only to an address on your own network (or VPN): over the internet the password would be
+        // readable on the way. Accounts added before this rule keep working.
+        client.baseUrl.toHttpUrlOrNull()?.let { u ->
+            if (!u.isHttps && !com.vknxworks.navictrl.data.net.PrivateHosts.isPrivateHost(u.host)) {
+                throw ApiException(str(R.string.error_http_public, u.host))
+            }
+        }
         // Only reached for an http:// address the user typed or confirmed in the "unencrypted" dialog.
         CleartextPolicy.allowServer(client.baseUrl)
         try {

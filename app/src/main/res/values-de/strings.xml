@@ -486,4 +486,6 @@
     <string name="island_reduce_transparency_subtitle">Feste Flächen statt Glas, nichts verschwommen</string>
     <!-- Easter eggs -->
     <string name="egg_vinyl">Jetzt auf Vinyl 💿</string>
+    <string name="error_http_public">Einfaches HTTP ist nur für Server in deinem eigenen Netzwerk oder VPN. %1$s liegt im Internet: nutze https://.</string>
+    <string name="not_encrypted_public">Unverschlüsselt über das Internet: Jeder auf dem Weg kann dein Passwort und was du hörst lesen. Stelle den Server auf HTTPS um.</string>
 </resources>

@@ -4,6 +4,30 @@ What changed in each NaviCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.21.0 (2026-12-22)
+
+Checked on a phone (Android 16) against a stand-in for a Navidrome server with a made-up library: the update from 0.20.2 while signed in; the four tabs in dark and light, in the four languages, at large text and sideways; playing a song, the mini player and the player page; start-up and background use measured (start 343-412 ms, nothing running in the background).
+
+### New
+- **Tap the tab you are on to go back to the top.** Songs, Favourites (the list you are looking at), Playlists and Search (what you typed stays) scroll back to the top; in the side bar too.
+
+### Changed
+- **Lyrics from the internet are now something you turn on.** Looking up lyrics on LRCLIB when your server has none is off until you switch on Settings → Lyrics → Find lyrics online. If you used it before, turn it on once more; lyrics from your own server are not affected.
+- **Plain HTTP only on your own network.** Signing in to a new server on an `http://` address works only when it is on your home network or VPN; for a server on the internet NaviCtrl now asks for `https://` and says why. An account you added earlier keeps working, with a clear warning under its name.
+- **The play queue and saved lyrics are only ever kept encrypted.** On a phone whose secure storage doesn't work they are not kept between starts instead of being written as ordinary files.
+- **The keyboard is asked not to learn what you type** in NaviCtrl (searches, addresses, names), as in the other Ctrl apps.
+- **Smaller download**, by leaving out the libraries' texts in languages the app does not have.
+
+### Fixed
+- **Turning the phone keeps the page as it was.** Sideways the app switches to the side bar, and every page started over: lists jumped to the top and text you were typing was gone.
+- **Button names shrink before they are cut** ("Tout en aléa…" at large text).
+- **The name of the selected tab** no longer disappears for good after it didn't fit once (large text, rotating the phone).
+- **Side bar (sideways and tablets):** tab names have room at the sides.
+
+### Security
+- Release builds are now also signed with APK signature scheme v3 (same key; updates install as before), and every build checks its permission list, its libraries against known vulnerabilities, and that nothing is written to the system log.
+- A library used by the player (Guava) was raised to a release without a known flaw.
+
 ## v0.20.2 (2026-12-16)
 
 Checked on a phone (Android 17) against Navidrome's public demo server: signing in, the tabs, Back, large text and landscape.

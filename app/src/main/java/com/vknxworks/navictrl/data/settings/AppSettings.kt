@@ -59,7 +59,7 @@ data class AppSettings(
     /** The Songs tab only shows downloaded songs. */
     val downloadedOnly: Boolean = false,
     /** Look for lyrics on LRCLIB when the server has none (server accounts only). */
-    val lyricsOnline: Boolean = true,
+    val lyricsOnline: Boolean = false,
     /** MB of streamed music to keep on the phone; 0 = off. Takes effect after a restart. */
     val cacheMb: Int = 1024,
     val scrobble: Boolean = true,
@@ -168,7 +168,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         downloadFormat = enumOr(this[K.downloadFormat] ?: this[K.format], TranscodeFormat.MP3),
         downloadLimitMb = (this[K.downloadLimit] ?: 0).coerceAtLeast(0),
         downloadedOnly = this[K.downloadedOnly] ?: false,
-        lyricsOnline = this[K.lyricsOnline] ?: true,
+        lyricsOnline = this[K.lyricsOnline] ?: false,
         cacheMb = this[K.cache] ?: 1024,
         scrobble = this[K.scrobble] ?: true,
         theme = enumOr(this[K.theme], ThemeChoice.SYSTEM),

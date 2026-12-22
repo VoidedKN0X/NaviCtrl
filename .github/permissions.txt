@@ -1,0 +1,13 @@
+# The permissions NaviCtrl's release APK asks for (checked in CI by .github/scripts/check-permissions.sh).
+# A change here needs a line in the README's permissions section too.
+android.permission.ACCESS_NETWORK_STATE  # online or not, mobile data or Wi-Fi (offline mode, quality on mobile data)
+android.permission.FOREGROUND_SERVICE  # music keeps playing in the background
+android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK  # music in the background
+android.permission.HIDE_OVERLAY_WINDOWS  # nothing drawn over the PIN screen and confirmations
+android.permission.INTERNET  # talking to the music server
+android.permission.MODIFY_AUDIO_SETTINGS  # the equaliser
+android.permission.POST_NOTIFICATIONS  # playback controls and download progress
+android.permission.READ_MEDIA_AUDIO  # playing the music files on the phone (local library)
+android.permission.RECEIVE_BOOT_COMPLETED  # unfinished downloads continue after a restart (WorkManager)
+android.permission.USE_BIOMETRIC  # optional fingerprint unlock
+android.permission.WAKE_LOCK  # music and downloads don't stop when the screen turns off

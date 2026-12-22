@@ -472,4 +472,6 @@
     <string name="island_reduce_transparency_subtitle">Effen panelen in plaats van glas, niets wazig</string>
     <!-- Easter eggs -->
     <string name="egg_vinyl">Nu op vinyl 💿</string>
+    <string name="error_http_public">Gewone HTTP is alleen voor servers op je eigen netwerk of VPN. %1$s staat op het internet: gebruik https://.</string>
+    <string name="not_encrypted_public">Niet versleuteld, over het internet: iedereen onderweg kan je wachtwoord en wat je afspeelt lezen. Zet de server op HTTPS.</string>
 </resources>

@@ -486,4 +486,6 @@
     <string name="island_reduce_transparency_subtitle">Des panneaux pleins au lieu du verre, sans flou</string>
     <!-- Easter eggs -->
     <string name="egg_vinyl">Désormais sur vinyle 💿</string>
+    <string name="error_http_public">Le HTTP simple est réservé aux serveurs de votre propre réseau ou VPN. %1$s est sur Internet : utilisez https://.</string>
+    <string name="not_encrypted_public">Non chiffré, via Internet : n\'importe qui sur le trajet peut lire votre mot de passe et ce que vous écoutez. Passez le serveur en HTTPS.</string>
 </resources>

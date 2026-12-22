@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.settings
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -151,7 +152,12 @@ fun YouScreen() {
                 GroupRow(
                     acc.displayUrl,
                     listOfNotNull(
-                        if (acc.isEncrypted) null else stringResource(R.string.not_encrypted_http),
+                        when {
+                            acc.isEncrypted -> null
+                            // An account from before plain HTTP was limited to your own network still works, with a clear warning.
+                            !com.vknxworks.navictrl.data.net.PrivateHosts.isPrivateHost(acc.serverUrl.toHttpUrlOrNull()?.host.orEmpty()) -> stringResource(R.string.not_encrypted_public)
+                            else -> stringResource(R.string.not_encrypted_http)
+                        },
                         status?.let { pluralStringResource(R.plurals.library_files, it.count.toInt(), NumberFormat.getIntegerInstance().format(it.count)) },
                     ).joinToString("  ·  ").ifEmpty { null },
                     icon = Icons.Outlined.Dns,

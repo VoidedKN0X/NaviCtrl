@@ -105,7 +105,9 @@ fun PlaylistsScreen() {
                 onRefresh = { pulled = true; loader.reload(silent = true) },
                 modifier = Modifier.fillMaxSize(),
             ) {
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp + LocalBottomClearance.current)) {
+                val topList = androidx.compose.foundation.lazy.rememberLazyListState()
+                com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.PlaylistsRoute, topList)
+                LazyColumn(Modifier.fillMaxSize(), state = topList, contentPadding = PaddingValues(bottom = 24.dp + LocalBottomClearance.current)) {
                     item(key = "header") {
                         CtrlLabel(
                             countLabel(lists.size, R.plurals.count_playlists),

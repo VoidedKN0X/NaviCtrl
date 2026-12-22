@@ -501,4 +501,6 @@
     <string name="island_reduce_transparency_subtitle">Solid panels instead of glass, nothing blurred</string>
     <!-- Easter eggs -->
     <string name="egg_vinyl">Now spinning on vinyl 💿</string>
+    <string name="error_http_public">Plain HTTP is only for servers on your own network or VPN. %1$s is on the internet: use https:// instead.</string>
+    <string name="not_encrypted_public">Not encrypted, over the internet: anyone on the way can read your password and what you play. Switch the server to HTTPS.</string>
 </resources>

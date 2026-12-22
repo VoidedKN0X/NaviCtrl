@@ -126,7 +126,9 @@ fun SearchScreen() {
             r.song.isEmpty() && r.album.isEmpty() && r.artist.isEmpty() -> MessageView(Icons.Outlined.SearchOff, stringResource(R.string.nothing_found), stringResource(R.string.try_fewer_or_different_words))
             else -> BoxWithConstraints(Modifier.fillMaxSize()) {
                 val cardW = cardWidthFor(maxWidth)
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp + LocalBottomClearance.current)) {
+                val topList = androidx.compose.foundation.lazy.rememberLazyListState()
+                com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.SearchRoute, topList)
+                LazyColumn(Modifier.fillMaxSize(), state = topList, contentPadding = PaddingValues(bottom = 24.dp + LocalBottomClearance.current)) {
                     if (r.artist.isNotEmpty()) {
                         item(key = "artists") {
                             SectionHeader(stringResource(R.string.artists))

@@ -25,8 +25,8 @@ android {
         minSdk = 35
         targetSdk = 36
         // Bump both to publish a new release (see CHANGELOG.md).
-        versionCode = 63
-        versionName = "0.20.2"
+        versionCode = 64
+        versionName = "0.21.0"
         // 64-bit ARM phones only (arm64-v8a), like every Ctrl app.
         ndk { abiFilters += listOf("arm64-v8a") }
 
@@ -41,6 +41,11 @@ android {
                 keyPassword = System.getenv("KEY_PASSWORD")
             }
         }
+    }
+
+    // Only the app's own four languages: the libraries' strings in 80 other languages are left out.
+    androidResources {
+        localeFilters += listOf("en", "nl", "fr", "de")
     }
 
     buildTypes {
@@ -112,6 +117,10 @@ kotlin {
 }
 
 dependencies {
+    constraints {
+        // Media3 asks for an older Guava with a known flaw (GHSA-xxph-c9ww-hj94): the first release without it.
+        implementation("com.google.guava:guava:33.7.2-android")
+    }
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
