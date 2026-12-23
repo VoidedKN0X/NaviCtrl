@@ -4,6 +4,16 @@ What changed in each NaviCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.22.1 (2026-12-23)
+
+Checked before this release was published, with test builds on a Samsung Galaxy S9 against a stand-in server: updating from 0.22.0 with the app lock on keeps you signed in; Now playing upright and on its side, at normal and at the largest text size; setting the sleep timer, which still shows the minutes left after leaving the app and coming back.
+
+### Fixed
+- **Now playing: Lyrics, Up next and Sleep were missing on phones with a shorter screen.** The cover took all the room and squeezed the three buttons to nothing (seen on a Galaxy S9). The cover now takes what the buttons leave over.
+- **Now playing with the phone on its side:** play, pause and the progress bar were pushed off the page by the cover. A small cover now stands beside the title. This changes nothing on tablets, which have the height.
+- **At the largest text sizes** the three buttons go on to a second line instead of cutting off the minutes left.
+- **Sleep timer:** the minutes left are only counted while Now playing is on screen. The timer itself goes on as before.
+
 ## v0.22.0 (2026-12-23)
 
 Seen on a Galaxy S9 with the code of this version, against a test server: updating from 0.21.0 without signing in again, the song menu button, setting, changing and removing a rating (also when the server refuses), playing and stopping a radio station, the fast scroller, and the widget's play, next and pause in a test page. The blurred mini player in dark and light and the message for segmented stations were seen on a test build before the last fixes. Not tried: the widget on a real home screen or in light mode, radio stations on the internet, and the setting names at the largest text size.
