@@ -83,6 +83,19 @@ class AppContainer(val context: Context) {
         .addNetworkInterceptor(RedirectGuard.interceptor)
         .build()
 
+    /**
+     * For internet radio: stations are other people's servers, so this client knows nothing of yours (no sign-in,
+     * no session header, no cookies). Many stations only broadcast over plain HTTP, which is allowed here: what they
+     * send is public, and NaviCtrl sends them nothing.
+     */
+    val radioHttp: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .addInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("User-Agent", "NaviCtrl/${BuildConfig.VERSION_NAME} (Android)").build()) }
+            .build()
+    }
+
     /** The app lock's PIN, fingerprint key and the key that seals the saved passwords while locked. */
     val vault = LockVault(context, "navictrl")
 
@@ -91,6 +104,7 @@ class AppContainer(val context: Context) {
 
     val sessions = SessionManager(context, http, vault, appScope)
     val stars = StarStore(context, sessions, appScope)
+    val ratings = com.vknxworks.navictrl.data.library.RatingStore(context, sessions, appScope)
     val downloads = DownloadRepository(context, appScope, sessions, settings, http, dataKeys)
     val lyrics = LyricsRepository(context, http, sessions, settings, dataKeys)
 

@@ -24,6 +24,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Songs tab** with your whole library, A to Z or by date added, that opens instantly
 - **Shuffle all**: an endless random queue
 - **Favourites tab** for songs, albums and artists
+- **Star ratings:** rate a song from one to five stars in its menu (in any list and in Now playing); tap the rating it has to take it away. Rated songs show their stars in the lists, and the ratings are kept on your server
 - **Playlists tab** with your playlists and the ones shared on your server: play, shuffle or download them, make new ones, rename or delete your own, and remove songs
 - **Background playback** with lock screen and Bluetooth controls
 - **Synced lyrics** that follow the song (tap a line to jump there), from your server or, if you turn that on, from [LRCLIB](https://lrclib.net) when your server has none; kept on the phone so each song is looked up once
@@ -36,6 +37,8 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Downloads** of songs, albums and playlists for offline listening, original or converted (MP3, Opus or AAC at the bitrate you pick), with Wi-Fi only, a space limit, resume after a dropped connection, and a **Downloaded only** view in the Songs tab; plus a cache of played songs
 - **Scrobbling** to Last.fm and ListenBrainz through Navidrome
 - **Album and artist pages**, search, and **Add to playlist** from any song or album
+- **Internet radio**: the stations on your server's list, under Playlists. What a station says is on now shows with it and in the media notification
+- **Now playing widget** for your home screen: cover, title and artist with previous, play and next. It's redrawn when the song, or play and pause, changes; never on a timer
 - **Share links**: make a public link to a song, album or playlist from its menu and send it with Android's share sheet; see, copy (marked as private, so it isn't shown in clipboard previews) and delete your links under your profile picture (needs `EnableSharing` on your Navidrome server)
 - **Scan for new music** on your server from the app (admin accounts)
 - **Several servers and accounts**; streaming quality for Wi-Fi and mobile data, and optionally **loading the whole next song ahead on mobile data** so music carries on where reception drops
@@ -139,9 +142,10 @@ While the lock, PIN or sign-in screen or a "can't be undone" confirmation is sho
 
 ## Privacy
 
-**Telemetry-free.** NaviCtrl has no analytics, crash reporting, usage stats or tracking of any kind. It talks to your own Navidrome server, and to one other service only for lyrics your server doesn't have (see below): cover art, similar songs and your server's lyrics all come through your server, and scrobbles to Last.fm and ListenBrainz are sent by Navidrome, not by the app. Your password is stored encrypted on the phone (and with your app PIN while the app lock is on), because Navidrome's music API needs it to sign every request; it's only ever sent to your server: as a salted hash for music requests, and as is (over your server's connection) when signing in to Navidrome's own API for the Songs tab and admin features.
+**Telemetry-free.** NaviCtrl has no analytics, crash reporting, usage stats or tracking of any kind. It talks to your own Navidrome server, and beyond it only to a radio station you tap, and to one other service for lyrics your server doesn't have (see below): cover art, similar songs and your server's lyrics all come through your server, and scrobbles to Last.fm and ListenBrainz are sent by Navidrome, not by the app. Your password is stored encrypted on the phone (and with your app PIN while the app lock is on), because Navidrome's music API needs it to sign every request; it's only ever sent to your server: as a salted hash for music requests, and as is (over your server's connection) when signing in to Navidrome's own API for the Songs tab and admin features.
 
 - **Servers:** only the Navidrome servers you sign in to. A redirect to another server never gets your sign-in, and plain HTTP is only used for a server you chose after the "unencrypted" warning. **Music on this phone** never goes online.
+- **Internet radio:** listening goes straight from your phone to the station you tap, so the station sees your phone's internet address and NaviCtrl's name and version, nothing of your account. Stations that broadcast without encryption are marked **not encrypted**. Nothing is contacted until you tap a station, and what you listen to isn't saved or scrobbled.
 - **Lyrics from LRCLIB (off unless you turn it on):** with **Settings > Lyrics > Find lyrics online (LRCLIB)** on, when your server has no lyrics for a song, NaviCtrl asks [LRCLIB](https://lrclib.net) (a free, open lyrics database, no account). It sends only the song's title, artist, album and length, with a User-Agent naming NaviCtrl and this repo, as LRCLIB asks; never your server address, username or anything else about you. Each song is looked up once (the answer, including "none found" for a week, is kept on the phone). It is off by default; restoring a settings file can switch it (and **Report what I play**) off, never on. Music on this phone never uses it. The connection to LRCLIB is always HTTPS and only accepts certificates from the phone's built-in certificate authorities, not ones you (or someone else) installed on the phone.
 - **Links:** the Support, Report a bug, Source code and Licence rows in About open in your browser only when you tap them; the app itself doesn't contact GitHub.
 - **No update check:** NaviCtrl never checks for updates by itself; Obtainium or the F-Droid client does that if you use one.

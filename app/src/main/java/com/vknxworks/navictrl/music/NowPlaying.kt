@@ -1,4 +1,5 @@
 package com.vknxworks.navictrl.music
+import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.infiniteRepeatable
@@ -116,7 +117,9 @@ import com.vknxworks.navictrl.ui.components.CtrlGhostButton
 import com.vknxworks.navictrl.ui.components.CtrlLabel
 import com.vknxworks.navictrl.ui.components.CtrlSquareButton
 import com.vknxworks.navictrl.ui.components.topDivider
+import androidx.compose.ui.draw.drawBehind
 import com.vknxworks.navictrl.ui.theme.CtrlColors
+import com.vknxworks.navictrl.ui.theme.islandBar
 import com.vknxworks.navictrl.ui.theme.CtrlShapes
 import com.vknxworks.navictrl.ui.theme.CtrlType
 import androidx.compose.foundation.border
@@ -152,20 +155,21 @@ fun MiniPlayer(onOpen: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(CtrlColors.BarFill)
-            .border(1.dp, CtrlColors.ControlOutline, shape),
+            .clip(shape),
     ) {
+        // The same blur as the tab bar, as a layer behind the contents: the contents (the progress line moves twice a
+        // second) have a layer of their own, so the blur is drawn again only when the page under it changes.
+        Box(Modifier.matchParentSize().graphicsLayer().islandBar(shape))
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 10.dp),
+            Modifier.fillMaxWidth().graphicsLayer().clickable(onClick = onOpen).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(44.dp).clip(CtrlShapes.Art)) {
-                ArtImage(art, Modifier.fillMaxSize(), placeholderIcon = Icons.Outlined.MusicNote)
+                ArtImage(art, Modifier.fillMaxSize(), placeholderIcon = if (song.isRadio) Icons.Outlined.Radio else Icons.Outlined.MusicNote)
             }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(song.title, style = MaterialTheme.typography.titleSmall, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(song.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (song.isRadio) song.artist ?: stringResource(R.string.radio_live) else song.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (s.buffering) {
                 Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = CtrlColors.AccentText) }
@@ -177,24 +181,31 @@ fun MiniPlayer(onOpen: () -> Unit) {
                     active = true,
                 )
             }
-            Spacer(Modifier.width(4.dp))
-            CtrlGhostButton(Icons.Filled.SkipNext, stringResource(R.string.next_song), onClick = { music.next() }, size = 44.dp, tint = CtrlColors.Text)
+            // A station has no next song and no progress.
+            if (!song.isRadio || s.queue.size > 1) {
+                Spacer(Modifier.width(4.dp))
+                CtrlGhostButton(Icons.Filled.SkipNext, stringResource(R.string.next_song), onClick = { music.next() }, size = 44.dp, tint = CtrlColors.Text)
+            }
         }
-        MiniProgress(music, Modifier.align(Alignment.BottomStart))
+        if (!song.isRadio) MiniProgress(music, Modifier.align(Alignment.BottomStart))
     }
 }
 
 /** The thin progress line along the bottom of the mini player; the only part of it that follows the position. */
 @Composable
 private fun MiniProgress(music: MusicController, modifier: Modifier = Modifier) {
-    val s by music.state.collectAsStateWithLifecycle()
-    val p = if (s.durationMs > 0) (s.positionMs.toFloat() / s.durationMs).coerceIn(0f, 1f) else 0f
+    val state = music.state.collectAsStateWithLifecycle()
+    val accent = CtrlColors.Accent
     Box(
-        modifier.padding(horizontal = 18.dp, vertical = 4.dp).fillMaxWidth().height(2.dp)
-            .clip(CtrlShapes.Dot).background(CtrlColors.ProgressTrack),
-    ) {
-        Box(Modifier.fillMaxWidth(p).height(2.dp).background(CtrlColors.Accent))
-    }
+        modifier.padding(horizontal = 18.dp, vertical = 4.dp).fillMaxWidth().height(2.dp).graphicsLayer()
+            .clip(CtrlShapes.Dot).background(CtrlColors.ProgressTrack)
+            // Read while drawing: a step of the position draws this line again and lays nothing out.
+            .drawBehind {
+                val s = state.value
+                val p = if (s.durationMs > 0) (s.positionMs.toFloat() / s.durationMs).coerceIn(0f, 1f) else 0f
+                drawRect(accent, size = androidx.compose.ui.geometry.Size(size.width * p, size.height))
+            },
+    )
 }
 
 @Composable
@@ -220,6 +231,8 @@ fun NowPlayingScreen() {
         return
     }
     val starred = stars[song.id] ?: (song.starred != null)
+    // A station on its own: nothing to skip to, shuffle or repeat.
+    val alone = song.isRadio && s.queue.size < 2
 
     BoxWithConstraints(Modifier.fillMaxSize().pulseBackground()) {
         val wide = maxWidth > maxHeight && maxWidth >= 600.dp
@@ -228,7 +241,7 @@ fun NowPlayingScreen() {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     CtrlSquareButton(Icons.Filled.KeyboardArrowDown, stringResource(R.string.close), onClick = nav::back)
                     Column(Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        CtrlLabel(if (s.endless) stringResource(R.string.endless_queue) else stringResource(R.string.playing_from))
+                        CtrlLabel(stringResource(if (song.isRadio) R.string.radio_station else if (s.endless) R.string.endless_queue else R.string.playing_from))
                         Text(
                             listOfNotNull(song.album?.takeIf { it.isNotBlank() }, song.suffix?.uppercase()).joinToString(" · ").uppercase(),
                             style = CtrlType.Label,
@@ -239,20 +252,23 @@ fun NowPlayingScreen() {
                             modifier = Modifier.clickable(enabled = !song.albumId.isNullOrBlank()) { nav.album(song.albumId) },
                         )
                     }
-                    CtrlSquareButton(Icons.Filled.MoreVert, stringResource(R.string.more), onClick = { menu = true })
+                    // A song's menu (rating, playlists, download) says nothing about a station: only stopping it does.
+                    if (song.isRadio) CtrlSquareButton(Icons.Filled.Stop, stringResource(R.string.radio_stop), onClick = { music.stop(); nav.back() })
+                    else CtrlSquareButton(Icons.Filled.MoreVert, stringResource(R.string.more), onClick = { menu = true })
                 }
                 Spacer(Modifier.height(24.dp))
                 // Easter egg: tap the artwork 7 times and it turns into a spinning record.
                 var vinyl by rememberSaveable { mutableStateOf(false) }
                 val vinylEgg = rememberEgg()
                 val vinylText = stringResource(R.string.egg_vinyl)
-                val spin by rememberInfiniteTransition(label = "vinyl").animateFloat(
+                // Only while the record turns: an endless animation asks for every frame, seen or not.
+                val spin = if (vinyl && s.isPlaying) rememberInfiniteTransition(label = "vinyl").animateFloat(
                     0f, 360f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "spin",
-                )
+                ) else null
                 val artShape = if (vinyl) CircleShape else RoundedCornerShape(28.dp)
                 Box(
                     Modifier.widthIn(max = 440.dp).fillMaxWidth().aspectRatio(1f)
-                        .graphicsLayer { if (vinyl && s.isPlaying) rotationZ = spin }
+                        .graphicsLayer { spin?.let { rotationZ = it.value } }
                         .clip(artShape)
                         .background(CtrlColors.Surface)
                         .border(1.dp, CtrlColors.Outline, artShape)
@@ -260,7 +276,7 @@ fun NowPlayingScreen() {
                         .clickable(enabled = !song.albumId.isNullOrBlank()) { nav.album(song.albumId) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    ArtImage(art, Modifier.fillMaxSize(), placeholderIcon = Icons.Outlined.MusicNote)
+                    ArtImage(art, Modifier.fillMaxSize(), placeholderIcon = if (song.isRadio) Icons.Outlined.Radio else Icons.Outlined.MusicNote)
                     if (vinyl) Box(Modifier.size(34.dp).clip(CircleShape).background(CtrlColors.Background).border(6.dp, CtrlColors.Surface, CircleShape))
                 }
                 Spacer(Modifier.height(24.dp))
@@ -276,7 +292,7 @@ fun NowPlayingScreen() {
                             modifier = Modifier.clickable(enabled = !song.artistId.isNullOrBlank()) { nav.artist(song.artistId) },
                         )
                     }
-                    CtrlGhostButton(
+                    if (!song.isRadio) CtrlGhostButton(
                         if (starred) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                         if (starred) stringResource(R.string.remove_from_favourites) else stringResource(R.string.add_to_favourites),
                         onClick = { c.stars.set(StarKind.SONG, song.id, !starred) },
@@ -286,20 +302,21 @@ fun NowPlayingScreen() {
                     )
                 }
                 Spacer(Modifier.height(16.dp))
-                SeekSection(music, waveSeed = song.id.hashCode(), modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth())
+                if (song.isRadio) LiveLine(Modifier.widthIn(max = 440.dp).fillMaxWidth())
+                else SeekSection(music, waveSeed = song.id.hashCode(), modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth())
                 Spacer(Modifier.height(20.dp))
                 Row(
                     Modifier.widthIn(max = 440.dp).fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = if (alone) Arrangement.Center else Arrangement.SpaceBetween,
                 ) {
-                    CtrlGhostButton(
+                    if (!alone) CtrlGhostButton(
                         Icons.Filled.Shuffle,
                         stringResource(R.string.shuffle),
                         onClick = { music.toggleShuffle() },
                         tint = if (s.shuffle) CtrlColors.AccentText else CtrlColors.Muted,
                     )
-                    CtrlSquareButton(
+                    if (!alone) CtrlSquareButton(
                         Icons.Filled.SkipPrevious,
                         stringResource(R.string.previous),
                         onClick = { music.previous() },
@@ -322,7 +339,7 @@ fun NowPlayingScreen() {
                             )
                         }
                     }
-                    CtrlSquareButton(
+                    if (!alone) CtrlSquareButton(
                         Icons.Filled.SkipNext,
                         stringResource(R.string.next),
                         onClick = { music.next() },
@@ -330,7 +347,7 @@ fun NowPlayingScreen() {
                         shape = RoundedCornerShape(18.dp),
                         iconSize = 24.dp,
                     )
-                    CtrlGhostButton(
+                    if (!alone) CtrlGhostButton(
                         if (s.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
                         stringResource(R.string.repeat),
                         onClick = { music.cycleRepeat() },
@@ -343,8 +360,8 @@ fun NowPlayingScreen() {
                         Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 16.dp, bottom = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     ) {
-                        PanelButton(Icons.AutoMirrored.Outlined.Subject, stringResource(R.string.lyrics)) { panel = "lyrics" }
-                        PanelButton(Icons.AutoMirrored.Outlined.QueueMusic, stringResource(R.string.up_next)) { panel = "queue" }
+                        if (!song.isRadio) PanelButton(Icons.AutoMirrored.Outlined.Subject, stringResource(R.string.lyrics)) { panel = "lyrics" }
+                        if (!alone) PanelButton(Icons.AutoMirrored.Outlined.QueueMusic, stringResource(R.string.up_next)) { panel = "queue" }
                         SleepButton(s) { sleepSheet = true }
                     }
                 }
@@ -356,10 +373,10 @@ fun NowPlayingScreen() {
                 Column(Modifier.weight(1f).fillMaxSize().statusBarsPadding()) {
                     Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PanelButton(Icons.AutoMirrored.Outlined.QueueMusic, stringResource(R.string.up_next), selected = panel != "lyrics") { panel = "queue" }
-                        PanelButton(Icons.AutoMirrored.Outlined.Subject, stringResource(R.string.lyrics), selected = panel == "lyrics") { panel = "lyrics" }
+                        if (!song.isRadio) PanelButton(Icons.AutoMirrored.Outlined.Subject, stringResource(R.string.lyrics), selected = panel == "lyrics") { panel = "lyrics" }
                         SleepButton(s) { sleepSheet = true }
                     }
-                    if (panel == "lyrics") LyricsView(s) else QueueList(s)
+                    if (panel == "lyrics" && !song.isRadio) LyricsView(s) else QueueList(s)
                 }
             }
         } else {
@@ -370,7 +387,7 @@ fun NowPlayingScreen() {
     if (!isWideScreen(context) && panel != null) {
         ModalBottomSheet(onDismissRequest = { panel = null }, containerColor = CtrlColors.Surface) {
             Box(Modifier.fillMaxWidth().height(560.dp)) {
-                if (panel == "lyrics") LyricsView(s) else QueueList(s)
+                if (panel == "lyrics" && !song.isRadio) LyricsView(s) else QueueList(s)
             }
         }
     }
@@ -384,6 +401,16 @@ fun NowPlayingScreen() {
                 SongAction(stringResource(R.string.stop_and_clear_the_queue), Icons.Filled.Stop) { music.stop(); nav.back() },
             ),
         )
+    }
+}
+
+/** In place of the seek bar while a station plays: it is live, there is nothing to seek in. */
+@Composable
+private fun LiveLine(modifier: Modifier = Modifier) {
+    Row(modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(CtrlColors.Accent))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.radio_live), style = CtrlType.Mono, color = CtrlColors.AccentText)
     }
 }
 
@@ -483,7 +510,7 @@ private fun SleepSheet(s: MusicState, onDismiss: () -> Unit) {
             listOf(5, 10, 15, 30, 45, 60, 90).forEach { m ->
                 SheetOption(pluralStringResource(R.plurals.x_minutes, m, m)) { music.sleepIn(m); onDismiss() }
             }
-            SheetOption(stringResource(R.string.at_the_end_of_this_song)) { music.sleepAtEndOfTrack(); onDismiss() }
+            if (s.current?.isRadio != true) SheetOption(stringResource(R.string.at_the_end_of_this_song)) { music.sleepAtEndOfTrack(); onDismiss() }
             if (sleepLabel(s) != null) SheetOption(stringResource(R.string.turn_off), color = MaterialTheme.colorScheme.error) { music.cancelSleep(); onDismiss() }
         }
     }

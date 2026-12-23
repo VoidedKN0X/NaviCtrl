@@ -147,6 +147,10 @@
     <string name="retry">Réessayer</string>
     <string name="downloaded">Téléchargé</string>
     <string name="favourite">Favori</string>
+    <string name="rating">Note</string>
+    <string name="remove_the_rating">Retirer la note</string>
+    <string name="rate_x_of_5">Noter %1$d sur 5</string>
+    <string name="rated_x_of_5">Noté %1$d sur 5</string>
     <string name="unknown_artist">Artiste inconnu</string>
     <string name="unknown_album">Album inconnu</string>
     <string name="more_for_x">Plus pour %1$s</string>
@@ -488,4 +492,18 @@
     <string name="egg_vinyl">Désormais sur vinyle 💿</string>
     <string name="error_http_public">Le HTTP simple est réservé aux serveurs de votre propre réseau ou VPN. %1$s est sur Internet : utilisez https://.</string>
     <string name="not_encrypted_public">Non chiffré, via Internet : n\'importe qui sur le trajet peut lire votre mot de passe et ce que vous écoutez. Passez le serveur en HTTPS.</string>
+
+    <!-- Internet radio and the home-screen widget -->
+    <string name="radio">Radio</string>
+    <string name="radio_station">Station de radio</string>
+    <string name="radio_live">En direct</string>
+    <string name="radio_stop">Arrêter la radio</string>
+    <string name="radio_none">Aucune station de radio</string>
+    <string name="radio_none_body">Les stations s\'ajoutent sur le serveur : dans Navidrome, un administrateur le fait sous Radios.</string>
+    <string name="radio_note">Ce sont les stations de la liste de votre serveur. L\'écoute va directement de ce téléphone à la station, qui voit l\'adresse internet de votre téléphone. Vos identifiants ne sont jamais envoyés.</string>
+    <string name="radio_not_encrypted">non chiffré</string>
+    <string name="radio_cannot_play">NaviCtrl ne peut pas lire %s : son adresse ne contient aucun flux que NaviCtrl connaît.</string>
+    <string name="widget_name">Lecture en cours</string>
+    <string name="widget_description">Le titre en cours, avec précédent, lecture et suivant.</string>
+    <string name="widget_idle">Touchez lecture pour reprendre</string>
 </resources>

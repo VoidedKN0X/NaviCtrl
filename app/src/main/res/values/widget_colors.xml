@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The home-screen widget; the play button follows the wallpaper's colour, as the app does. -->
+    <color name="widget_surface">#FFFFFFFF</color>
+    <color name="widget_outline">#1F000000</color>
+    <color name="widget_raised">#FFE6E8EC</color>
+    <color name="widget_text">#FF16171B</color>
+    <color name="widget_muted">#FF5B5F6A</color>
+    <color name="widget_accent">@android:color/system_accent1_600</color>
+    <color name="widget_on_accent">@android:color/system_accent1_0</color>
+</resources>

@@ -12,6 +12,7 @@ import kotlinx.serialization.json.contentOrNull
 // ({"albumList2": {"album": [...]}}), so each has a tiny holder type.
 
 @Serializable private class SongList(val song: List<Song> = emptyList())
+@Serializable private class RadioList(val internetRadioStation: List<RadioStation> = emptyList())
 @Serializable private class PlaylistList(val playlist: List<Playlist> = emptyList())
 @Serializable private class LyricsList(val structuredLyrics: List<StructuredLyrics> = emptyList())
 @Serializable private class LegacyLyrics(val value: String? = null)
@@ -45,6 +46,10 @@ suspend fun SubsonicClient.randomSongs(size: Int = 100, genre: String? = null): 
     get("getRandomSongs", "randomSongs", SongList.serializer(), listOf("size" to size, "genre" to genre)).song
 
 suspend fun SubsonicClient.playlists(): List<Playlist> = get("getPlaylists", "playlists", PlaylistList.serializer()).playlist
+
+/** The internet radio stations set up on the server. */
+suspend fun SubsonicClient.radioStations(): List<RadioStation> =
+    get("getInternetRadioStations", "internetRadioStations", RadioList.serializer()).internetRadioStation.filter { it.streamUrl.isNotBlank() }
 
 suspend fun SubsonicClient.playlist(id: String): Playlist = get("getPlaylist", "playlist", Playlist.serializer(), listOf("id" to id))
 

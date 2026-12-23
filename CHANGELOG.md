@@ -4,6 +4,23 @@ What changed in each NaviCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.22.0 (2026-12-23)
+
+Seen on a Galaxy S9 with the code of this version, against a test server: updating from 0.21.0 without signing in again, the song menu button, setting, changing and removing a rating (also when the server refuses), playing and stopping a radio station, the fast scroller, and the widget's play, next and pause in a test page. The blurred mini player in dark and light and the message for segmented stations were seen on a test build before the last fixes. Not tried: the widget on a real home screen or in light mode, radio stations on the internet, and the setting names at the largest text size.
+
+### Added
+- **Star ratings.** A song's menu (in any list and in Now playing) starts with five stars: tap one to rate the song, tap the rating it has to take it away. The menu stays open while you rate. Rated songs show a small star with their rating in the lists, and the ratings are kept on your server (or on the phone, for music on this phone). The same as in NaviCtrl for Linux.
+- **Internet radio.** The radio button on the Playlists tab lists the stations set up on your server; tap one to listen. The song or programme a station announces shows in the player and the media notification. Listening goes straight from your phone to the station, without your sign-in; stations that aren't encrypted say so. The queue you were in is kept and comes back, paused, when you stop the radio. Segmented (HLS) stations aren't supported and say so.
+- **Now playing widget** for the home screen: cover, title and artist, with previous, play and next. It is redrawn when the song, or play and pause, changes; never on a timer.
+
+### Fixed
+- **The menu button (three dots) of a song in the Songs list** did nothing on most of its surface in libraries of 60 songs or more: the invisible strip of the fast scroller lay over it. Touching and holding the song did work.
+- **The mini player** is blurred like the tab bar: song titles under it can no longer be read through it.
+- **Top of the Songs and Playlists tabs:** the buttons sit at equal distances and on one line.
+- **Album tiles:** the first letter of the artist's name is no longer cut off by the tile's rounded corner.
+- **Largest text sizes:** the names of settings are no longer cut after two lines.
+- **Now playing** no longer keeps an animation going while the turning-record cover is off or the music is paused.
+
 ## v0.21.0 (2026-12-22)
 
 Checked on a phone (Android 16) against a stand-in for a Navidrome server with a made-up library: the update from 0.20.2 while signed in; the four tabs in dark and light, in the four languages, at large text and sideways; playing a song, the mini player and the player page; start-up and background use measured (start 343-412 ms, nothing running in the background).

@@ -115,6 +115,7 @@ fun AppRoot() {
                 LaunchedEffect(accountKey) {
                     if (starsFor != accountKey) {
                         c.stars.clear()
+                        c.ratings.clear()
                         starsFor = accountKey
                     }
                 }
@@ -349,6 +350,7 @@ private fun AppNavHost(navController: NavHostController) {
         composable<DownloadsRoute> { DownloadsScreen() }
         composable<SettingsRoute> { SettingsScreen() }
         composable<EqualizerRoute> { EqualizerScreen() }
+        composable<StationsRoute> { com.vknxworks.navictrl.ui.playlists.StationsScreen() }
         composable<SharesRoute> { com.vknxworks.navictrl.ui.settings.SharesScreen() }
         composable<AccountsRoute> { AccountsScreen() }
         composable<AddAccountRoute> {

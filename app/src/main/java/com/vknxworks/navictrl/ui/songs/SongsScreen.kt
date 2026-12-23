@@ -197,7 +197,6 @@ fun SongsScreen() {
                 onClick = { scope.launch { c.settings.update { it.copy(downloadedOnly = !it.downloadedOnly) } } },
                 active = settings.downloadedOnly,
             )
-            Spacer(Modifier.width(8.dp))
             TopBarAction(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_songs)) { sortSheet = true }
         }
         val total = pager.total
@@ -435,7 +434,8 @@ fun FastScroller(
     Box(
         modifier
             .fillMaxHeight()
-            .width(36.dp)
+            // Wide while the thumb shows; a strip along the edge otherwise, as it lies over the songs' menu buttons.
+            .width(if (scrolling) 36.dp else 14.dp)
             .padding(vertical = 8.dp)
             .onSizeChanged { trackPx = it.height }
             .pointerInput(total) {

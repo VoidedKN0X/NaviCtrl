@@ -1,5 +1,11 @@
 package com.vknxworks.navictrl.ui.components
 
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -156,6 +162,35 @@ private fun Song.techLine(): String = listOfNotNull(
     duration?.takeIf { it > 0 }?.let { formatClock(it * 1000L) },
 ).joinToString("  ·  ")
 
+/**
+ * The five stars of a song's sheet: tap one to rate, tap the rating it has to take it away. The sheet stays
+ * open; the server hears at once ([com.vknxworks.navictrl.data.library.RatingStore]).
+ */
+@Composable
+private fun RatingRow(song: Song) {
+    val c = LocalContext.current.container
+    val ratings by c.ratings.overrides.collectAsStateWithLifecycle()
+    val now = com.vknxworks.navictrl.data.library.RatingStore.of(ratings, song.id, song.userRating)
+    val group = stringResource(R.string.rating)
+    // 48 dp buttons whose 24 dp stars start in line with the artwork above (24 dp from the edge).
+    Row(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 6.dp).semantics { contentDescription = group; isTraversalGroup = true },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (n in 1..5) {
+            val label = if (n == now) stringResource(R.string.remove_the_rating) else stringResource(R.string.rate_x_of_5, n)
+            IconButton(onClick = { c.ratings.set(song.id, com.vknxworks.navictrl.data.library.RatingStore.afterTap(now, n)) }) {
+                Icon(
+                    if (n <= now) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                    label,
+                    Modifier.size(24.dp),
+                    tint = if (n <= now) CtrlColors.AccentText else CtrlColors.Muted,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun SongActionsSheet(song: Song, onDismiss: () -> Unit, extra: List<SongAction> = emptyList()) {
     val context = LocalContext.current
@@ -182,6 +217,7 @@ fun SongActionsSheet(song: Song, onDismiss: () -> Unit, extra: List<SongAction> 
                 song.title,
                 listOf(song.subtitle(), song.techLine()).filter { it.isNotBlank() }.joinToString("\n"),
             )
+            RatingRow(song)
             ActionItem(Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(R.string.play_next)) { act { c.music.playNext(listOf(song)) } }
             ActionItem(Icons.AutoMirrored.Filled.QueueMusic, stringResource(R.string.add_to_queue)) { act { c.music.enqueue(listOf(song)) } }
             ActionItem(Icons.Filled.AutoAwesome, stringResource(R.string.start_a_mix_from_this_song)) { act { c.music.startMix(song) } }

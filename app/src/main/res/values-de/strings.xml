@@ -147,6 +147,10 @@
     <string name="retry">Erneut versuchen</string>
     <string name="downloaded">Heruntergeladen</string>
     <string name="favourite">Favorit</string>
+    <string name="rating">Bewertung</string>
+    <string name="remove_the_rating">Bewertung entfernen</string>
+    <string name="rate_x_of_5">Mit %1$d von 5 bewerten</string>
+    <string name="rated_x_of_5">Mit %1$d von 5 bewertet</string>
     <string name="unknown_artist">Unbekannter Künstler</string>
     <string name="unknown_album">Unbekanntes Album</string>
     <string name="more_for_x">Mehr für %1$s</string>
@@ -488,4 +492,18 @@
     <string name="egg_vinyl">Jetzt auf Vinyl 💿</string>
     <string name="error_http_public">Einfaches HTTP ist nur für Server in deinem eigenen Netzwerk oder VPN. %1$s liegt im Internet: nutze https://.</string>
     <string name="not_encrypted_public">Unverschlüsselt über das Internet: Jeder auf dem Weg kann dein Passwort und was du hörst lesen. Stelle den Server auf HTTPS um.</string>
+
+    <!-- Internet radio and the home-screen widget -->
+    <string name="radio">Radio</string>
+    <string name="radio_station">Radiosender</string>
+    <string name="radio_live">Live</string>
+    <string name="radio_stop">Radio beenden</string>
+    <string name="radio_none">Noch keine Radiosender</string>
+    <string name="radio_none_body">Sender werden auf dem Server hinzugefügt: in Navidrome macht das ein Administrator unter Radios.</string>
+    <string name="radio_note">Das sind die Sender auf der Liste deines Servers. Gehört wird direkt von diesem Telefon beim Sender, der die Internetadresse deines Telefons sieht. Deine Anmeldung wird nie mitgeschickt.</string>
+    <string name="radio_not_encrypted">nicht verschlüsselt</string>
+    <string name="radio_cannot_play">NaviCtrl kann %s nicht abspielen: Unter der Adresse gibt es keinen Stream, den NaviCtrl kennt.</string>
+    <string name="widget_name">Aktuelle Wiedergabe</string>
+    <string name="widget_description">Der laufende Titel mit Zurück, Wiedergabe und Weiter.</string>
+    <string name="widget_idle">Zum Weiterhören auf Wiedergabe tippen</string>
 </resources>

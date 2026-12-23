@@ -151,6 +151,10 @@
     <string name="retry">Retry</string>
     <string name="downloaded">Downloaded</string>
     <string name="favourite">Favourite</string>
+    <string name="rating">Rating</string>
+    <string name="remove_the_rating">Remove the rating</string>
+    <string name="rate_x_of_5">Rate %1$d of 5</string>
+    <string name="rated_x_of_5">Rated %1$d of 5</string>
     <string name="unknown_artist">Unknown artist</string>
     <string name="unknown_album">Unknown album</string>
     <string name="more_for_x">More for %1$s</string>
@@ -503,4 +507,18 @@
     <string name="egg_vinyl">Now spinning on vinyl 💿</string>
     <string name="error_http_public">Plain HTTP is only for servers on your own network or VPN. %1$s is on the internet: use https:// instead.</string>
     <string name="not_encrypted_public">Not encrypted, over the internet: anyone on the way can read your password and what you play. Switch the server to HTTPS.</string>
+
+    <!-- Internet radio and the home-screen widget -->
+    <string name="radio">Radio</string>
+    <string name="radio_station">Radio station</string>
+    <string name="radio_live">Live</string>
+    <string name="radio_stop">Stop the radio</string>
+    <string name="radio_none">No radio stations yet</string>
+    <string name="radio_none_body">Stations are added on the server: in Navidrome, an administrator does that under Radios.</string>
+    <string name="radio_note">These are the stations on your server\'s list. Listening goes straight from this phone to the station, which sees your phone\'s internet address. Your sign-in is never sent.</string>
+    <string name="radio_not_encrypted">not encrypted</string>
+    <string name="radio_cannot_play">NaviCtrl can\'t play %s: its address has no stream NaviCtrl knows.</string>
+    <string name="widget_name">Now playing</string>
+    <string name="widget_description">The song that is playing, with previous, play and next.</string>
+    <string name="widget_idle">Tap play to go on</string>
 </resources>

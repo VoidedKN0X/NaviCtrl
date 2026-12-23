@@ -1,5 +1,8 @@
 package com.vknxworks.navictrl.ui.components
 
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,8 +78,10 @@ fun SongRow(
     val c = LocalContext.current.container
     val playingId by c.music.currentId.collectAsStateWithLifecycle()
     val stars by c.stars.overrides.collectAsStateWithLifecycle()
+    val ratings by c.ratings.overrides.collectAsStateWithLifecycle()
     val offline by c.downloads.completedIds.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf(false) }
+    val rating = com.vknxworks.navictrl.data.library.RatingStore.of(ratings, song.id, song.userRating)
     val playing = playingId == song.id
     val starred = stars[song.id] ?: (song.starred != null)
 
@@ -127,6 +132,16 @@ fun SongRow(
                     Icon(Icons.Filled.Favorite, stringResource(R.string.favourite), Modifier.size(13.dp), tint = CtrlColors.AccentText)
                     Spacer(Modifier.width(4.dp))
                 }
+                // The song's rating, when it has one: a small star and the number.
+                if (rating > 0) {
+                    val rated = stringResource(R.string.rated_x_of_5, rating)
+                    Row(Modifier.clearAndSetSemantics { contentDescription = rated }, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Star, null, Modifier.size(13.dp), tint = CtrlColors.AccentText)
+                        Spacer(Modifier.width(1.dp))
+                        Text(rating.toString(), style = CtrlType.Mono, color = CtrlColors.AccentText, maxLines = 1)
+                    }
+                    Spacer(Modifier.width(4.dp))
+                }
                 Text(
                     song.subtitle(showAlbum).ifBlank { stringResource(R.string.unknown_artist) },
                     style = MaterialTheme.typography.bodySmall,
@@ -171,7 +186,8 @@ fun AlbumCard(album: Album, modifier: Modifier = Modifier, width: Dp? = null) {
     val shape = CtrlShapes.Card
     Column(
         (if (width != null) modifier.width(width) else modifier.fillMaxWidth())
-            .clip(shape)
+            // Hardly rounded at the bottom, or the corners cut the first letter of the last line.
+            .clip(shape.copy(bottomStart = androidx.compose.foundation.shape.CornerSize(4.dp), bottomEnd = androidx.compose.foundation.shape.CornerSize(4.dp)))
             .combinedClickable(onClick = { nav.album(album.id) }, onLongClick = { menu = true }),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape).border(1.dp, CtrlColors.Outline, shape)) {

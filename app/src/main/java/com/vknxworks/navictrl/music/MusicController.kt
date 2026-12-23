@@ -1,5 +1,7 @@
 package com.vknxworks.navictrl.music
 
+import androidx.media3.common.C
+import com.vknxworks.navictrl.data.api.RadioStation
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
@@ -76,6 +78,18 @@ data class RemoteQueueOffer(
     val index: Int,
     val current: Song,
 )
+
+/** The songs of a queue worth saving, with the place in it. */
+data class QueueToSave(val songs: List<Song>, val index: Int, val positionMs: Long)
+
+/** Radio stations are never saved or sent to the server: a queue without them, at the song you were at. */
+fun songsOnly(queue: List<Song>, index: Int, positionMs: Long): QueueToSave {
+    if (queue.none { it.isRadio }) return QueueToSave(queue, index, positionMs)
+    val songs = queue.filterNot { it.isRadio }
+    val atRadio = queue.getOrNull(index)?.isRadio != false
+    val before = queue.take(index).count { !it.isRadio }
+    return QueueToSave(songs, before.coerceIn(0, (songs.size - 1).coerceAtLeast(0)), if (atRadio) 0 else positionMs)
+}
 
 @Serializable
 private data class SavedQueue(val accountKey: String, val songs: List<Song>, val index: Int, val positionMs: Long)
@@ -185,8 +199,9 @@ class MusicController(private val context: Context, private val c: AppContainer)
             saveJob?.cancel()
             val last = _state.value
             val key = c.sessions.active.value?.account?.key
-            if (key != null && last.queue.isNotEmpty()) {
-                scope.launch { writeLocal(key, last.queue, last.index, last.positionMs) }
+            val q = songsOnly(last.queue, last.index, last.positionMs)
+            if (key != null && q.songs.isNotEmpty()) {
+                scope.launch { writeLocal(key, q.songs, q.index, q.positionMs) }
             }
         }
         sleepJob?.cancel()
@@ -320,6 +335,7 @@ class MusicController(private val context: Context, private val c: AppContainer)
     }
 
     private fun songOf(item: MediaItem): Song {
+        // A station's second line changes with what is on, so it is always read from the item itself.
         known[item.mediaId]?.let { return it }
         val md = item.mediaMetadata
         val ex = md.extras
@@ -371,6 +387,28 @@ class MusicController(private val context: Context, private val c: AppContainer)
         touched = true
         val mc = controller()
         mc.setMediaItems(list.map(::mediaItem), start, 0)
+        mc.prepare()
+        mc.play()
+        refresh()
+    }
+
+    /**
+     * Tunes in to a radio station. The queue you were in is saved first, at its place: play again after [stop]
+     * (or after a restart) goes on with it.
+     */
+    fun playStation(station: RadioStation) = launch {
+        val url = Radio.resolve(c.radioHttp, station)
+        if (url == null) {
+            Toast.makeText(context, str(R.string.radio_cannot_play, station.name), Toast.LENGTH_LONG).show()
+            return@launch
+        }
+        val mc = controller()
+        val key = c.sessions.active.value?.account?.key
+        val before = songsToSave(mc)
+        if (key != null && before.songs.isNotEmpty()) writeLocal(key, before.songs, before.index, before.positionMs)
+        continuation = null
+        unshuffled = null
+        mc.setMediaItems(listOf(Radio.mediaItem(station, url)), 0, C.TIME_UNSET)
         mc.prepare()
         mc.play()
         refresh()
@@ -526,11 +564,15 @@ class MusicController(private val context: Context, private val c: AppContainer)
     }
 
     fun stop() = launch {
-        controller().let { it.stop(); it.clearMediaItems() }
+        val radio = Radio.isRadio(controller?.currentMediaItem)
+        // Paused first: a queue put back later (after the radio) must wait for you to press play.
+        controller().let { it.pause(); it.stop(); it.clearMediaItems() }
         continuation = null
         unshuffled = null
         cancelSleep()
-        runCatching { savedQueueFile.delete() }
+        // Stopping a station leaves the queue from before it for next time.
+        if (!radio) runCatching { savedQueueFile.delete() }
+        NowPlayingWidget.redraw(context)
         refresh()
     }
 
@@ -597,12 +639,18 @@ class MusicController(private val context: Context, private val c: AppContainer)
             delay(1500)
             val mc = controller ?: return@launch
             val key = c.sessions.active.value?.account?.key ?: return@launch
-            val songs = (0 until mc.mediaItemCount).map { songOf(mc.getMediaItemAt(it)) }
-            if (songs.isEmpty()) return@launch
-            writeLocal(key, songs, mc.currentMediaItemIndex, mc.currentPosition.coerceAtLeast(0))
-            syncToServer(key, songs.map { it.id }, mc.currentMediaItemIndex, mc.currentPosition.coerceAtLeast(0))
+            val q = songsToSave(mc)
+            if (q.songs.isEmpty()) return@launch
+            writeLocal(key, q.songs, q.index, q.positionMs)
+            syncToServer(key, q.songs.map { it.id }, q.index, q.positionMs)
         }
     }
+
+    /** Is there a queue from before to go on with? */
+    val canResume: Boolean get() = savedQueueFile.exists()
+
+    private fun songsToSave(mc: MediaController): QueueToSave =
+        songsOnly((0 until mc.mediaItemCount).map { songOf(mc.getMediaItemAt(it)) }, mc.currentMediaItemIndex, mc.currentPosition.coerceAtLeast(0))
 
     /** The queue on the phone, brought back after a restart. */
     private suspend fun writeLocal(key: String, songs: List<Song>, index: Int, positionMs: Long) {
@@ -653,8 +701,8 @@ class MusicController(private val context: Context, private val c: AppContainer)
         scope.launch {
             val mc = controller ?: return@launch
             val key = c.sessions.active.value?.account?.key ?: return@launch
-            val ids = (0 until mc.mediaItemCount).map { mc.getMediaItemAt(it).mediaId }
-            syncToServer(key, ids, mc.currentMediaItemIndex, mc.currentPosition.coerceAtLeast(0))
+            val q = songsToSave(mc)
+            syncToServer(key, q.songs.map { it.id }, q.index, q.positionMs)
         }
     }
 
@@ -733,7 +781,7 @@ class MusicController(private val context: Context, private val c: AppContainer)
         val settings = c.settings.stored.first()
         mc.setMediaItems(saved.songs.map { mediaItemWith(it, settings) }, saved.index.coerceIn(0, saved.songs.lastIndex), saved.positionMs)
         mc.prepare()
-        if (autoplay) mc.play()
+        mc.playWhenReady = autoplay
     }
 
     /** Reconnects to a running service, or brings back the last queue (paused) after a restart. */

@@ -1,5 +1,8 @@
 package com.vknxworks.navictrl.music
 
+import android.os.SystemClock
+import androidx.media3.extractor.metadata.icy.IcyInfo
+import androidx.media3.common.Metadata
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.IBinder
@@ -82,7 +85,8 @@ class MusicService : MediaSessionService() {
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         }
         cacheSource = cached
-        val remote: DataSource.Factory = cached ?: network
+        // Radio has a connection of its own and stays out of the cache: a live stream has no end to keep.
+        val remote: DataSource.Factory = Radio.Sources(OkHttpDataSource.Factory { request -> c.radioHttp.newCall(request) }, cached ?: network)
 
         // The parametric equalizer works on the sound inside the player, before it reaches Android.
         ParametricEq.apply(c.settings.settings.value)
@@ -131,9 +135,32 @@ class MusicService : MediaSessionService() {
                 updateGain(player)
             }
 
+            override fun onMetadata(metadata: Metadata) {
+                // What a station says is on now, in its stream. It becomes the second line everywhere the station shows.
+                val item = player.currentMediaItem?.takeIf(Radio::isRadio) ?: return
+                for (i in 0 until metadata.length()) {
+                    val title = (metadata.get(i) as? IcyInfo)?.title ?: continue
+                    val next = Radio.withNowOnAir(item, title)
+                    if (next.mediaMetadata != item.mediaMetadata) player.replaceMediaItem(player.currentMediaItemIndex, next)
+                    return
+                }
+            }
+
+            private var pausedAt = 0L
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!playWhenReady) { pausedAt = SystemClock.elapsedRealtime(); return }
+                // Back to a station after a pause: what is on now, not what was on when you paused.
+                if (pausedAt > 0 && Radio.isRadio(player.currentMediaItem) && SystemClock.elapsedRealtime() - pausedAt > RADIO_STALE_MS) {
+                    player.stop()
+                    player.prepare()
+                }
+            }
+
             override fun onEvents(player: Player, events: Player.Events) {
                 playing.value = player.isPlaying
                 updateRunning(player)
+                NowPlayingWidget.show(this@MusicService, NowPlayingWidget.stateOf(player))
                 preloadNext(player)
             }
 
@@ -180,7 +207,7 @@ class MusicService : MediaSessionService() {
                 listenedMs += 1000
                 val id = trackId ?: continue
                 val duration = player.duration
-                if (!submitted && duration > 30_000 && listenedMs >= minOf(duration / 2, 240_000L)) {
+                if (!submitted && !Radio.isRadio(player.currentMediaItem) && duration > 30_000 && listenedMs >= minOf(duration / 2, 240_000L)) {
                     submitted = true
                     send(id, submission = true)
                 }
@@ -313,7 +340,7 @@ class MusicService : MediaSessionService() {
         listenedMs = 0
         submitted = false
         // "Now playing" for the server's activity view and Last.fm/ListenBrainz.
-        if (id != null) send(id, submission = false)
+        if (id != null && !Radio.isRadio(item)) send(id, submission = false)
     }
 
     private fun send(id: String, submission: Boolean) {
@@ -410,6 +437,7 @@ class MusicService : MediaSessionService() {
         runCatching { s.player.release() }
         runCatching { s.release() }
         AudioFx.release()
+        NowPlayingWidget.show(this, null)
         if (running) {
             running = false
             // With the app locked, the sign-in was only kept in memory for playback.
@@ -442,6 +470,9 @@ class MusicService : MediaSessionService() {
         const val RG_TRACK_PEAK = "rgTrackPeak"
         const val RG_ALBUM_PEAK = "rgAlbumPeak"
         const val RG_FALLBACK_GAIN = "rgFallbackGain"
+
+        /** A station paused for longer than this is tuned in again when you go on. */
+        private const val RADIO_STALE_MS = 5_000L
 
         /** How much of the next song gapless playback loads ahead: 30 seconds. */
         private const val PRELOAD_US = 30_000_000L

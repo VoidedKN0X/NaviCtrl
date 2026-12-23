@@ -42,7 +42,14 @@ data class Song(
     val isDir: Boolean = false,
     /** OpenSubsonic: ReplayGain values in dB (gains) and linear (peaks). Missing on servers or files without them. */
     val replayGain: ReplayGain? = null,
-)
+) {
+    /** A radio station in the queue: live, so no length, no rating, no lyrics, and never saved or sent to the server. */
+    val isRadio: Boolean get() = id.startsWith(RADIO_PREFIX)
+
+    companion object {
+        const val RADIO_PREFIX = "radio:"
+    }
+}
 
 /** OpenSubsonic ReplayGain data for a song. Every field is optional. */
 @Serializable
@@ -136,6 +143,15 @@ data class Playlist(
     /** Yours, and songs can be added and removed. */
     fun songsEditableBy(username: String): Boolean = ownedBy(username) && !readonly
 }
+
+/** An internet radio station your server knows. Listening goes straight to the station, not through the server. */
+@Serializable
+data class RadioStation(
+    val id: String,
+    val name: String = "",
+    val streamUrl: String = "",
+    val homePageUrl: String? = null,
+)
 
 @Serializable
 data class SearchResult(

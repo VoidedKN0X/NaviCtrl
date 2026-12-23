@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -127,7 +128,7 @@ fun ProfileButton() {
     val session by LocalContext.current.container.sessions.active.collectAsStateWithLifecycle()
     val name = session?.account?.username.orEmpty()
     val shape = CtrlShapes.Control
-    Box(Modifier.size(47.dp), contentAlignment = Alignment.TopStart) {
+    Box(Modifier.size(44.dp), contentAlignment = Alignment.TopStart) {
         Box(
             Modifier
                 .size(44.dp)
@@ -149,6 +150,7 @@ fun ProfileButton() {
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
+                    .offset(3.dp, 3.dp)
                     .size(10.dp)
                     .clip(RoundedCornerShape(percent = 50))
                     .background(CtrlColors.Accent)
@@ -226,7 +228,7 @@ private fun GroupRowContent(
                 title,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                 color = titleColor,
-                maxLines = 2,
+                maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {

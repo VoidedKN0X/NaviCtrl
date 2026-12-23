@@ -55,6 +55,19 @@
             </intent-filter>
         </service>
 
+        <!-- The "Now playing" home-screen widget. Not exported: only Android and its own buttons reach it. -->
+        <receiver
+            android:name=".music.NowPlayingWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/now_playing_widget_info" />
+        </receiver>
+
         <!-- Libraries add exported receivers for app-store and adb tooling (profile installer, WorkManager
              diagnostics). NaviCtrl only exports its launcher screen and the music service, so they're removed. -->
         <receiver

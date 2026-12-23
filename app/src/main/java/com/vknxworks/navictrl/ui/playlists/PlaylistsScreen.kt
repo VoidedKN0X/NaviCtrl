@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.playlists
 
+import androidx.compose.material.icons.outlined.Radio
 import com.vknxworks.navictrl.ui.components.CtrlLabel
 import com.vknxworks.navictrl.ui.components.TopBarAction
 import com.vknxworks.navictrl.ui.components.topDivider
@@ -70,6 +71,7 @@ import com.vknxworks.navictrl.str
 fun PlaylistsScreen() {
     val context = LocalContext.current
     val c = context.container
+    val nav = LocalNavigator.current
     val loader = rememberLoader("playlists") { c.api.playlists() }
     // Playlists made, renamed, deleted or added to anywhere in the app show up here without a manual refresh.
     val edits by c.playlistEdits.collectAsStateWithLifecycle()
@@ -87,6 +89,10 @@ fun PlaylistsScreen() {
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TabTitle(stringResource(R.string.playlists)) {
+            // The stations are on the server's list; music on this phone has none.
+            if (!com.vknxworks.navictrl.data.local.LocalServer.isLocal(c.api.baseUrl)) {
+                TopBarAction(Icons.Outlined.Radio, stringResource(R.string.radio)) { nav.navigate(com.vknxworks.navictrl.ui.nav.StationsRoute) }
+            }
             TopBarAction(Icons.Filled.Add, stringResource(R.string.new_playlist)) { creating = true }
         }
         LoadContent(loader) { lists ->
