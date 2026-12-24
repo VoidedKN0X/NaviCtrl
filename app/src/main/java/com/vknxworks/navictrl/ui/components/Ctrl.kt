@@ -157,8 +157,9 @@ fun CtrlGhostButton(
 /** Back button for detail and sub screens. */
 @Composable
 fun CtrlBackButton(onClick: (() -> Unit)? = null, icon: ImageVector = Icons.AutoMirrored.Outlined.ArrowBack, description: String? = null) {
-    val nav = LocalNavigator.current
-    CtrlSquareButton(icon, description ?: stringResource(R.string.back), onClick = onClick ?: { nav.back() })
+    // The sign-in page also shows outside the app's own navigation, and brings its own action.
+    val back = onClick ?: LocalNavigator.current::back
+    CtrlSquareButton(icon, description ?: stringResource(R.string.back), onClick = back)
 }
 
 /**
