@@ -74,6 +74,8 @@ import androidx.navigation.toRoute
 import com.vknxworks.navictrl.container
 import com.vknxworks.navictrl.music.MiniPlayer
 import com.vknxworks.navictrl.music.NowPlayingScreen
+import com.vknxworks.navictrl.data.auth.ShutSignIn
+import com.vknxworks.navictrl.ui.auth.SavedSignInShut
 import com.vknxworks.navictrl.ui.auth.SignInScreen
 import com.vknxworks.navictrl.ui.components.ConfirmDialog
 import com.vknxworks.navictrl.ui.components.LoadingView
@@ -103,10 +105,11 @@ fun AppRoot() {
     val c = LocalContext.current.container
     val ready by c.sessions.ready.collectAsStateWithLifecycle()
     val active by c.sessions.active.collectAsStateWithLifecycle()
+    val shut by c.sessions.shut.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
         when {
             !ready -> LoadingView()
-            active == null -> SignInScreen(onDone = {}, onCancel = null)
+            active == null -> shut?.let { SavedSignIn(it) } ?: SignInScreen(onDone = {}, onCancel = null)
             else -> key(active!!.account.key) {
                 // Favourite overrides belong to the previous account. Only once per account: the screens are
                 // composed again after unlocking, which mustn't clear them.
@@ -128,6 +131,26 @@ fun AppRoot() {
     }
 }
 
+/** You were signed in, and the saved password can't be opened: what happened, or signing in again. */
+@Composable
+private fun SavedSignIn(shut: ShutSignIn) {
+    val c = LocalContext.current.container
+    val accounts by c.sessions.accounts.collectAsStateWithLifecycle()
+    var again by rememberSaveable(shut.account.key) { mutableStateOf(false) }
+    if (again) {
+        SignInScreen(onDone = {}, onCancel = { again = false }, server = shut.account.serverUrl, user = shut.account.username)
+        return
+    }
+    SavedSignInShut(
+        server = shut.account.serverName,
+        busy = shut.busy,
+        others = accounts.filter { it.key != shut.account.key }.map { it.key to if (it.isLocal) it.serverName else "${it.username} (${it.serverName})" },
+        onRetry = { c.sessions.retry() },
+        onOpen = { c.sessions.switchTo(it) },
+        onSignIn = { again = true },
+    )
+}
+
 /**
  * The download list, or the favourites and playlists kept for music on this phone, are encrypted and can't be
  * opened: the key in the phone's secure storage is gone or changed, or the file is damaged. Nothing was deleted
@@ -140,6 +163,7 @@ fun AppRoot() {
 internal fun UnreadableData(modifier: Modifier = Modifier) {
     val c = LocalContext.current.container
     var confirm by remember { mutableStateOf(false) }
+    val mayStartEmpty by c.dataMayStartEmpty.collectAsStateWithLifecycle()
     // On a tab the floating bar and mini player lie over the bottom of the page: keep "Start empty" above them.
     Box(modifier.fillMaxSize().padding(bottom = LocalBottomClearance.current)) {
         MessageView(
@@ -148,9 +172,10 @@ internal fun UnreadableData(modifier: Modifier = Modifier) {
             stringResource(R.string.unreadable_body),
             actionLabel = stringResource(R.string.unreadable_retry),
             // In the app's own scope: this message goes away as soon as the files open, which mustn't stop the work halfway.
-            onAction = { c.appScope.launch { c.retryUnreadableData() } },
+            onAction = { c.retryUnreadableData() },
         )
-        TextButton(onClick = { confirm = true }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) {
+        // Not while the phone only doesn't answer: after "Try again" failed too, or when the key is lost.
+        if (mayStartEmpty) TextButton(onClick = { confirm = true }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) {
             Text(stringResource(R.string.unreadable_start_empty), color = CtrlColors.Muted)
         }
     }

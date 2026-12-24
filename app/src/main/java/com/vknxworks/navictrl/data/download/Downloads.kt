@@ -17,7 +17,8 @@ import com.vknxworks.navictrl.data.api.downloadUrl
 import com.vknxworks.navictrl.data.api.streamUrl
 import com.vknxworks.navictrl.data.auth.SessionManager
 import com.vknxworks.navictrl.data.crypto.DataKeyStore
-import com.vknxworks.navictrl.data.crypto.SealedStore
+import com.vknxworks.navictrl.data.crypto.Kept
+import com.vknxworks.navictrl.data.crypto.KeptFile
 import com.vknxworks.navictrl.data.settings.SettingsRepository
 import com.vknxworks.navictrl.ui.components.friendlyMessage
 import kotlinx.coroutines.CoroutineScope
@@ -58,7 +59,7 @@ data class DownloadEntry(
 /**
  * Songs saved for offline listening. Each runs as its own WorkManager job so downloads survive the app closing.
  * The list (`downloads.json`: every song's title, artist and album) is encrypted at rest with the app's data
- * key ([SealedStore]); the music files themselves are ordinary files, because the player opens them directly.
+ * key ([KeptFile]); the music files themselves are ordinary files, because the player opens them directly.
  */
 class DownloadRepository(
     private val context: Context,
@@ -68,20 +69,20 @@ class DownloadRepository(
     private val http: OkHttpClient,
     keys: DataKeyStore,
 ) {
-    private val index = File(context.filesDir, "downloads.json")
-    private val store = SealedStore(index, keys)
     private val root = File(context.filesDir, "music").apply { mkdirs() }
     private val _entries = MutableStateFlow<List<DownloadEntry>>(emptyList())
     val entries: StateFlow<List<DownloadEntry>> = _entries.asStateFlow()
-    private val loaded = MutableStateFlow(false)
-
-    private val _unreadable = MutableStateFlow(false)
+    private val kept = Kept(
+        KeptFile(context.filesDir, "downloads.json", keys, emptyList(), ::listOf, { ApiJson.encodeToString(ListSerializer(DownloadEntry.serializer()), it) }, ::together),
+        emptyList(), keys, scope, onChange = { _entries.value = it },
+    )
 
     /**
      * The list is encrypted and can't be opened (the key in the phone's secure storage is gone or changed, or
      * the file is damaged). It is left exactly as it is, nothing is written over it, and the app says so.
      */
-    val unreadable: StateFlow<Boolean> = _unreadable.asStateFlow()
+    val unreadable: StateFlow<Boolean> = kept.unreadable
+    val mayStartEmpty: StateFlow<Boolean> = kept.mayStartEmpty
 
     /** Ids of finished downloads for the signed-in account, for the small "offline" marks on rows. */
     val completedIds: StateFlow<Set<String>> = combine(_entries, sessions.active) { list, session ->
@@ -90,33 +91,17 @@ class DownloadRepository(
     }.stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     init {
-        scope.launch(Dispatchers.IO) { load() }
-    }
-
-    /** Reads the list (off the main thread: the first read asks the Keystore for the data key). */
-    private fun load() {
-        val bytes = synchronized(index) { store.read() }
-        if (bytes != null) {
-            val saved = runCatching { ApiJson.decodeFromString(ListSerializer(DownloadEntry.serializer()), String(bytes, Charsets.UTF_8)) }.getOrNull().orEmpty()
-            // Anything interrupted mid-download is queued again by WorkManager; show it as waiting.
-            _entries.value = saved.map { if (it.status == DownloadStatus.RUNNING) it.copy(status = DownloadStatus.QUEUED, progress = 0f) else it }
-        }
-        _unreadable.value = store.unreadable
-        loaded.value = true
+        kept.start()
     }
 
     /** "Try again" after [unreadable]: reads the list once more. */
-    suspend fun reload() = withContext(Dispatchers.IO) { load() }
+    fun reload() = kept.retry()
 
     /**
-     * "Start empty" after [unreadable]: the list that can't be opened is renamed to `downloads.json.unreadable`
-     * (kept, not deleted) and the list starts empty. The music files stay where they are.
+     * "Start empty" after [unreadable]: the list that can't be opened is kept under another name (`downloads.json.unreadable-…`)
+     * and the list starts empty. The music files stay where they are, and are listed again if the old list ever opens.
      */
-    suspend fun setAside() = withContext(Dispatchers.IO) {
-        synchronized(index) {
-            if (store.setAside()) _unreadable.value = false
-        }
-    }
+    suspend fun startEmpty(): Boolean = kept.startEmpty()
 
     private fun activeKey(): String? = sessions.active.value?.account?.key
 
@@ -143,7 +128,7 @@ class DownloadRepository(
     fun enqueue(songs: List<Song>) {
         // The list can't be opened, so a new download couldn't be saved in it either. Say so: the rest of the
         // app keeps working now, so the download buttons can be reached.
-        if (_unreadable.value) {
+        if (unreadable.value) {
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 android.widget.Toast.makeText(context, str(R.string.unreadable_download_blocked), android.widget.Toast.LENGTH_LONG).show()
             }
@@ -169,7 +154,7 @@ class DownloadRepository(
 
     fun remove(ids: Collection<String>) {
         // The list can't be opened: it isn't known which files belong to what, so nothing is removed.
-        if (_unreadable.value) return
+        if (unreadable.value) return
         val key = activeKey() ?: return
         val wm = WorkManager.getInstance(context)
         ids.forEach { wm.cancelUniqueWork(workName(key, it)) }
@@ -191,11 +176,7 @@ class DownloadRepository(
     suspend fun deleteEverything() = withContext(Dispatchers.IO) {
         WorkManager.getInstance(context).cancelAllWorkByTag(TAG)
         // Everything goes on purpose here, also a list that couldn't be opened.
-        synchronized(index) {
-            store.clear()
-            _unreadable.value = store.unreadable
-        }
-        update { emptyList() }
+        runCatching { kept.wipe() }
         root.listFiles()?.forEach { it.deleteRecursively() }
     }
 
@@ -211,17 +192,19 @@ class DownloadRepository(
      */
     suspend fun perform(accountKey: String, id: String, attempt: Int, onProgress: suspend (Float) -> Unit): Outcome {
         // The worker may start the process cold; wait until saved state is read.
-        loaded.first { it }
+        kept.ready.first { it }
         sessions.loaded.first { it }
         // The list is encrypted and can't be opened right now: nothing of it is known and nothing may be written
         // to it, so no file is touched either. Try again later; this download is picked up once the list opens
         // ("Try again"), and ends below when it's no longer in the list ("Start empty").
-        if (_unreadable.value) return Outcome.RETRY
+        if (unreadable.value) return Outcome.RETRY
         // NaviCtrl restarted while the app lock is on: the password stays sealed until you unlock, so wait.
         if (sessions.isLocked && sessions.active.value == null) return Outcome.RETRY
         sessions.ready.first { it }
         val entry = _entries.value.firstOrNull { it.song.id == id && it.accountKey == accountKey } ?: return Outcome.DONE
         val session = sessions.active.value
+        // You are signed in, but the phone can't open the saved password now: wait instead of giving up.
+        if (session == null && sessions.shut.value != null) return Outcome.RETRY
         if (session == null || session.account.key != accountKey) {
             mark(accountKey, id) { it.copy(status = DownloadStatus.FAILED, error = str(R.string.sign_in_to_this_server_to)) }
             return Outcome.FAILED
@@ -313,7 +296,7 @@ class DownloadRepository(
                             val p = if (total > 0) (read.toFloat() / total).coerceIn(0f, 1f) else 0f
                             // Only shown, never read back from disk (after a restart the download shows as waiting
                             // again), so the list isn't encrypted and saved for every step of the progress bar.
-                            _entries.update { list -> list.map { if (it.song.id == song.id && it.accountKey == accountKey) it.copy(progress = p) else it } }
+                            kept.change(save = false) { list -> list.map { if (it.song.id == song.id && it.accountKey == accountKey) it.copy(progress = p) else it } }
                             onProgress(p)
                         }
                     }
@@ -333,20 +316,22 @@ class DownloadRepository(
     private fun mark(accountKey: String, id: String, change: (DownloadEntry) -> DownloadEntry) =
         update { list -> list.map { if (it.song.id == id && it.accountKey == accountKey) change(it) else it } }
 
-    private fun update(change: (List<DownloadEntry>) -> List<DownloadEntry>) {
-        _entries.update(change)
-        val snapshot = _entries.value
-        scope.launch(Dispatchers.IO) {
-            synchronized(index) {
-                // Encrypted when there's a data key; nothing is written while the list can't be opened.
-                runCatching { store.write(ApiJson.encodeToString(ListSerializer(DownloadEntry.serializer()), snapshot).toByteArray(Charsets.UTF_8)) }
-            }
-        }
-    }
+    /** Shows at once and is saved, encrypted, in the background. Nothing changes while the list can't be opened. */
+    private fun update(change: (List<DownloadEntry>) -> List<DownloadEntry>) = kept.post(change)
 
     private fun workName(accountKey: String, id: String) = "dl:$accountKey:$id"
 
     companion object {
+        /** The saved list. Anything interrupted mid-download is queued again by WorkManager; it shows as waiting. */
+        fun listOf(json: String): List<DownloadEntry> = ApiJson.decodeFromString(ListSerializer(DownloadEntry.serializer()), json)
+            .map { if (it.status == DownloadStatus.RUNNING) it.copy(status = DownloadStatus.QUEUED, progress = 0f) else it }
+
+        /** [now] with the downloads only [older] has. */
+        fun together(now: List<DownloadEntry>, older: List<DownloadEntry>): List<DownloadEntry> {
+            val known = now.map { it.accountKey to it.song.id }.toSet()
+            return older.filter { (it.accountKey to it.song.id) !in known } + now
+        }
+
         private val EXTENSION = Regex("^[a-z0-9]{1,5}$")
 
         /** A file extension safe to use locally; anything unexpected becomes "audio". */

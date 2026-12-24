@@ -10,6 +10,9 @@ import com.vknxworks.navictrl.data.api.serverLyrics
 import com.vknxworks.navictrl.data.auth.SessionManager
 import com.vknxworks.navictrl.data.crypto.DataKeyStore
 import com.vknxworks.navictrl.data.crypto.SealedFile
+import com.vknxworks.navictrl.data.crypto.keyForNew
+import com.vknxworks.navictrl.data.crypto.openSealed
+import com.vknxworks.navictrl.data.crypto.sealNew
 import com.vknxworks.navictrl.data.local.LocalServer
 import com.vknxworks.navictrl.data.settings.SettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -85,26 +88,16 @@ class LyricsRepository(
     /**
      * The text of a cache file, which is encrypted at rest with the app's data key. An entry from before
      * encryption is read as it is and sealed now. This is only a cache: an encrypted entry that can't be
-     * opened (the key is gone) is deleted and counts as "not cached", so the lyrics are looked up again.
+     * opened counts as "not cached", so the lyrics are looked up again.
      */
     private fun readCached(file: File): String? {
         val bytes = file.readBytes()
         if (!SealedFile.isSealed(bytes)) {
-            val key = keys.get(create = true)
+            val key = keys.keyForNew()
             if (key != null) SealedFile.sealInPlace(key, file, File(file.parentFile, file.name + ".seal.tmp"))
             return String(bytes, Charsets.UTF_8)
         }
-        val key = keys.get(create = false)
-        val plain = if (key == null) null else try {
-            SealedFile.open(key, bytes)
-        } catch (e: Exception) {
-            null
-        }
-        if (plain == null) {
-            file.delete()
-            return null
-        }
-        return String(plain, Charsets.UTF_8)
+        return keys.openSealed(bytes)?.let { String(it, Charsets.UTF_8) }
     }
 
     private suspend fun write(file: File, entry: CachedLyrics) = withContext(Dispatchers.IO) {
@@ -115,8 +108,7 @@ class LyricsRepository(
                 val plain = ApiJson.encodeToString(CachedLyrics.serializer(), entry).toByteArray(Charsets.UTF_8)
                 // Only ever encrypted: without a data key (a phone whose secure storage is broken) the lyrics are
                 // simply not kept, and are fetched again next time. What you listen to never lies in a plain file.
-                val key = keys.get(create = true) ?: return@runCatching
-                val sealed = SealedFile.sealChecked(key, plain) ?: return@runCatching
+                val sealed = keys.sealNew(plain) ?: return@runCatching
                 tmp.writeBytes(sealed)
                 if (!tmp.renameTo(file)) { tmp.copyTo(file, overwrite = true); tmp.delete() }
                 if (writes++ % 50 == 0) trim()

@@ -62,7 +62,7 @@ class AppContainer(val context: Context) {
     val dataKeys = DataKeyStore(context.filesDir, KeystoreWrapper("navictrl_data_at_rest"))
 
     /** "Music on this phone": answers requests for the local library inside the app, before any network. */
-    val localServer = com.vknxworks.navictrl.data.local.LocalServer(context, dataKeys)
+    val localServer = com.vknxworks.navictrl.data.local.LocalServer(context, dataKeys, appScope)
 
     val http: OkHttpClient = OkHttpClient.Builder()
         .addInterceptor(localServer)
@@ -116,27 +116,25 @@ class AppContainer(val context: Context) {
     val dataUnreadable: StateFlow<Boolean> =
         combine(downloads.unreadable, localServer.unreadable) { a, b -> a || b }.stateIn(appScope, SharingStarted.Eagerly, false)
 
+    /** "Start empty" may be offered: the key is lost, or the phone still didn't answer after "Try again". */
+    val dataMayStartEmpty: StateFlow<Boolean> =
+        combine(downloads.mayStartEmpty, localServer.mayStartEmpty) { a, b -> a || b }.stateIn(appScope, SharingStarted.Eagerly, false)
+
     /** "Try again": asks the Keystore for the data key once more and reads the files again. */
-    suspend fun retryUnreadableData() = withContext(Dispatchers.IO) {
-        dataKeys.reset()
+    fun retryUnreadableData() {
         downloads.reload()
         localServer.reloadState()
     }
 
     /**
-     * "Start empty": the files that can't be opened are renamed (`.unreadable`), not deleted, and start empty.
-     * A data key that's gone makes way for a new one (its file is kept as `data.key.unreadable`); a key that
-     * still works stays.
+     * "Start empty": the files that can't be opened are kept under another name, not deleted, and start empty. A data key
+     * that's gone makes way for a new one and is kept too, so what was set aside comes back if it ever opens again.
      */
-    suspend fun startEmptyData() = withContext(Dispatchers.IO) {
-        downloads.setAside()
-        localServer.setStateAside()
-        if (!downloads.unreadable.value && !localServer.unreadable.value && dataKeys.get(create = false) == null) {
-            dataKeys.discard(keep = true)
-        }
-        downloads.reload()
-        localServer.reloadState()
+    suspend fun startEmptyData() {
+        downloads.startEmpty()
+        localServer.startEmpty()
     }
+
     val music by lazy { MusicController(context, this) }
 
     /** NaviCtrl is on screen. Set by the app's lifecycle observer. */
@@ -197,15 +195,26 @@ class AppContainer(val context: Context) {
         AppLock.markUnlocked()
         withContext(Dispatchers.Default) { vault.setUp(pin) }
         settings.update { it.copy(appLock = true) }
-        sessions.sealPasswords()
+        // The PIN counts from here on; what fails now is done at the next unlock.
+        runCatching { sessions.sealPasswords() }
     }
 
-    /** Turns the app lock off (after the PIN was confirmed): passwords go back to Keystore-only encryption. */
+    /**
+     * Turns the app lock off (after the PIN was confirmed): passwords go back to Keystore-only encryption. Throws, with the
+     * lock still on, when they can't now.
+     */
     suspend fun disableLock() {
         sessions.unsealPasswords()
         settings.update { it.copy(appLock = false) }
         vault.disable()
     }
+
+    /**
+     * The key behind the PIN can't be used any more and the fingerprint doesn't open the lock either. Unlike "Forgot
+     * PIN?" everything stays but the saved passwords: those were sealed with the lost lock, so NaviCtrl asks you to sign in
+     * again ([SessionManager.shut]). The old lock stays until [pin] is saved, so cut off before that, this can be done again.
+     */
+    suspend fun replaceLostLock(pin: String): Unit = withContext(Dispatchers.Default) { vault.setUp(pin) }
 
     /**
      * "Forgot PIN?": the sealed passwords can't be read any more, so forget every account, and the

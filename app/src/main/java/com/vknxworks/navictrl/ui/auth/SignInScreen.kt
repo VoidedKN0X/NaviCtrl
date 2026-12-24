@@ -76,15 +76,15 @@ import com.vknxworks.navictrl.R
 import com.vknxworks.navictrl.str
 
 @Composable
-fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?) {
+fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, server: String = "", user: String = "") {
     val context = LocalContext.current
     val c = context.container
     // The password can be shown in clear text here: keep this screen out of screenshots, screen
     // recordings and the recent-apps preview.
     com.vknxworks.navictrl.ui.lock.SecureScreen()
     val scope = rememberCoroutineScope()
-    var address by rememberSaveable { mutableStateOf("") }
-    var username by rememberSaveable { mutableStateOf("") }
+    var address by rememberSaveable { mutableStateOf(server) }
+    var username by rememberSaveable { mutableStateOf(user) }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }

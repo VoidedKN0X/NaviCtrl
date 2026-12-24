@@ -26,6 +26,9 @@ import com.vknxworks.navictrl.data.api.similarSongs
 import com.vknxworks.navictrl.data.api.streamUrl
 import com.vknxworks.navictrl.data.crypto.DataKeyStore
 import com.vknxworks.navictrl.data.crypto.SealedFile
+import com.vknxworks.navictrl.data.crypto.keyForNew
+import com.vknxworks.navictrl.data.crypto.openSealed
+import com.vknxworks.navictrl.data.crypto.sealNew
 import com.vknxworks.navictrl.ui.components.friendlyMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -819,12 +822,11 @@ class MusicController(private val context: Context, private val c: AppContainer)
             val text = runCatching {
                 val bytes = file.readBytes()
                 if (!SealedFile.isSealed(bytes)) {
-                    val key = keys.get(create = true)
+                    val key = keys.keyForNew()
                     if (key != null) SealedFile.sealInPlace(key, file, File(file.parentFile, file.name + ".seal.tmp"))
                     String(bytes, Charsets.UTF_8)
                 } else {
-                    val key = keys.get(create = false)
-                    if (key == null) null else String(SealedFile.open(key, bytes), Charsets.UTF_8)
+                    keys.openSealed(bytes)?.let { String(it, Charsets.UTF_8) }
                 }
             }.getOrNull() ?: return@synchronized null
             runCatching { ApiJson.decodeFromString(SavedQueue.serializer(), text) }.getOrNull()
@@ -837,8 +839,7 @@ class MusicController(private val context: Context, private val c: AppContainer)
          */
         private fun writeSavedQueue(file: File, keys: DataKeyStore, saved: SavedQueue) {
             val plain = ApiJson.encodeToString(SavedQueue.serializer(), saved).toByteArray(Charsets.UTF_8)
-            val key = keys.get(create = true) ?: return
-            val sealed = SealedFile.sealChecked(key, plain) ?: return
+            val sealed = keys.sealNew(plain) ?: return
             synchronized(queueFileLock) {
                 // Written next to the file and then moved over it, so the file is never half-written.
                 val tmp = File(file.parentFile, file.name + ".tmp")

@@ -15,6 +15,9 @@ import com.vknxworks.navictrl.data.appDataStore
 import com.vknxworks.navictrl.data.lock.LockVault
 import com.vknxworks.navictrl.data.net.CleartextPolicy
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,6 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.OkHttpClient
@@ -61,6 +65,9 @@ class HttpFallbackNeeded(val httpUrl: String, cause: Throwable) :
 
 data class ActiveSession(val account: Account, val client: SubsonicClient)
 
+/** A saved sign-in that can't be opened. [busy]: the phone's secure storage only doesn't answer now; otherwise its key is lost. */
+data class ShutSignIn(val account: Account, val busy: Boolean)
+
 /**
  * Saved Navidrome accounts and the active one. Passwords never leave the Keystore-encrypted store and,
  * with the app lock on, are also sealed with the app lock's key, so they can only be read while it's unlocked.
@@ -87,7 +94,23 @@ class SessionManager(
     private val _loaded = MutableStateFlow(false)
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
+    private val _shut = MutableStateFlow<ShutSignIn?>(null)
+
+    /** The chosen account can't be opened, and so there is no session. What is saved stays as it is until you sign in again. */
+    val shut: StateFlow<ShutSignIn?> = _shut.asStateFlow()
+
+    /** Held while the saved accounts are read, changed or written, so no change gets lost. */
     private val mutex = Mutex()
+
+    private val texts = SavedTexts(
+        KeystoreCrypto,
+        object : Sealer {
+            override val isOpen get() = vault.isOpen
+            override fun isSealed(plain: String) = LockVault.isSealed(plain)
+            override fun seal(plain: String) = vault.seal(plain)
+            override fun open(sealed: String) = vault.open(sealed)
+        },
+    )
 
     /** The app is locked (only ever true with the app lock on). */
     @Volatile var isLocked = false
@@ -106,8 +129,12 @@ class SessionManager(
 
     private suspend fun load() = mutex.withLock {
         val prefs = context.appDataStore.data.first()
-        val list = prefs[accountsKey]?.let {
-            runCatching { ApiJson.decodeFromString(ListSerializer(Account.serializer()), it) }.getOrNull()
+        val list = prefs[accountsKey]?.let { saved ->
+            runCatching { ApiJson.decodeFromString(ListSerializer(Account.serializer()), saved) }.getOrElse {
+                // Damaged: kept, or the next change would take its place.
+                context.appDataStore.edit { it[stringPreferencesKey(ASIDE + System.currentTimeMillis())] = saved }
+                null
+            }
         }.orEmpty()
         _accounts.value = list
         _loaded.value = true
@@ -116,7 +143,7 @@ class SessionManager(
             isLocked = true
             return@withLock
         }
-        runCatching { sealUnsealed() }
+        runCatching { sealAll() }
         activateSaved()
         _ready.value = true
     }
@@ -125,20 +152,41 @@ class SessionManager(
         val activeKeyValue = context.appDataStore.data.first()[activeKey]
         val list = _accounts.value
         val acc = list.firstOrNull { it.key == activeKeyValue } ?: list.firstOrNull()
-        if (acc != null) activate(acc) else _active.value = null
+        if (acc != null) activate(acc) else none()
     }
 
-    /** The password of [acc], or null while it's sealed by the app lock and the app is locked. */
-    private fun passwordOf(acc: Account): String? {
-        val plain = KeystoreCrypto.decrypt(acc.passwordEnc) ?: return null
-        if (!LockVault.isSealed(plain)) return plain
-        return vault.open(plain)
+    private fun none() {
+        _active.value = null
+        _shut.value = null
+    }
+
+    /** "Try again": opens the chosen account once more. */
+    suspend fun retry() = mutex.withLock { openShut() }
+
+    private suspend fun openShut() {
+        val acc = _shut.value?.account ?: return
+        _accounts.value.firstOrNull { it.key == acc.key }?.let { activate(it) } ?: activateSaved()
+    }
+
+    /** The phone's secure storage was busy: asked again by itself, further and further apart. */
+    private var asking: Job? = null
+
+    private fun askAgain() {
+        if (asking?.isActive == true) return
+        asking = scope.launch {
+            for (pause in PAUSES) {
+                delay(pause)
+                mutex.withLock { if (!isLocked && _shut.value?.busy == true) openShut() }
+                if (_shut.value?.busy != true) break
+            }
+        }
     }
 
     /** Encrypts a password for saving: with the Keystore, and also with the app lock's key when it's on. */
-    private fun storePassword(password: String, seal: Boolean = vault.enabled): String {
-        val inner = if (seal) vault.seal(password) ?: throw ApiException(str(R.string.unlock_navictrl_first)) else password
-        return KeystoreCrypto.encrypt(inner)
+    private fun storePassword(password: String): String = try {
+        texts.write(password, seal = vault.enabled).orEmpty()
+    } catch (e: LockedException) {
+        throw ApiException(str(R.string.unlock_navictrl_first))
     }
 
     /** The app locked: forget the session and its password until the next unlock, unless music or downloads need it. */
@@ -158,7 +206,7 @@ class SessionManager(
             mutex.withLock {
                 if (!isLocked || mediaBusy()) return@withLock
                 _ready.value = false
-                _active.value = null
+                none()
             }
         }
     }
@@ -171,48 +219,48 @@ class SessionManager(
                 if (!_loaded.value) return@withLock // load() is still running and will activate it
                 // If the app stopped between turning the lock on and sealing the passwords, they are still
                 // only Keystore-encrypted: seal them now.
-                runCatching { sealUnsealed() }
+                runCatching { sealAll() }
                 if (_active.value == null) activateSaved()
                 _ready.value = true
             }
         }
     }
 
-    /** With the app lock on and unlocked, seals any saved password that is still Keystore-only. Call with [mutex] held. */
-    private suspend fun sealUnsealed() {
-        if (!vault.enabled || !vault.isOpen) return
-        var changed = false
-        val list = _accounts.value.map { acc ->
-            val plain = KeystoreCrypto.decrypt(acc.passwordEnc) ?: return@map acc
-            if (LockVault.isSealed(plain)) return@map acc
-            val sealed = vault.seal(plain) ?: return@map acc
-            changed = true
-            acc.copy(passwordEnc = KeystoreCrypto.encrypt(sealed))
-        }
-        if (!changed) return
-        persist(list, context.appDataStore.data.first()[activeKey])
-        _active.value?.let { s -> list.firstOrNull { it.key == s.account.key }?.let { _active.value = s.copy(account = it) } }
+    /**
+     * Saves every password the way it should be now: sealed with the app lock's key when that is on, and with a key of
+     * today. One that can't be opened or sealed now stays as it is and doesn't keep the others from it. Call with [mutex] held.
+     */
+    private suspend fun sealAll() {
+        if (vault.enabled && !vault.isOpen) return
+        val seal = vault.enabled
+        save(_accounts.value.map { acc -> runCatching { acc.with(texts.again(acc.passwordEnc, seal)) }.getOrDefault(acc) })
     }
 
     /** The app lock was turned on: seal every saved password with its key too. */
-    suspend fun sealPasswords() = reencrypt(seal = true)
+    suspend fun sealPasswords() = mutex.withLock { sealAll() }
 
-    /** The app lock is being turned off (while unlocked): back to Keystore-only encryption. */
-    suspend fun unsealPasswords() = reencrypt(seal = false)
+    /**
+     * The app lock is being turned off (while unlocked): back to Keystore-only encryption. Throws when that can't be done
+     * now; the lock has to stay on then, or the passwords would be lost with it.
+     */
+    suspend fun unsealPasswords() = mutex.withLock {
+        save(_accounts.value.map { acc -> acc.with(texts.again(acc.passwordEnc, seal = false)) })
+    }
 
-    private suspend fun reencrypt(seal: Boolean) = mutex.withLock {
-        val list = _accounts.value.map { acc ->
-            val password = passwordOf(acc) ?: return@map acc
-            acc.copy(passwordEnc = storePassword(password, seal))
-        }
+    private fun Account.with(text: String?) = if (text == null || text == passwordEnc) this else copy(passwordEnc = text)
+
+    /** The same accounts with their passwords saved another way. */
+    private suspend fun save(list: List<Account>) {
+        if (list == _accounts.value) return
         persist(list, context.appDataStore.data.first()[activeKey])
         _active.value?.let { s -> list.firstOrNull { it.key == s.account.key }?.let { _active.value = s.copy(account = it) } }
     }
 
     /** "Forgot PIN?": the passwords can't be decrypted any more, so forget every account. */
     suspend fun forgetAllAccounts() = mutex.withLock {
-        _active.value = null
+        none()
         persist(emptyList(), null)
+        context.appDataStore.edit { prefs -> prefs.asMap().keys.filter { it.name.startsWith(ASIDE) }.forEach { prefs.remove(it) } }
         isLocked = false
         _ready.value = true
     }
@@ -253,9 +301,10 @@ class SessionManager(
                 serverVersion = info.serverVersion,
                 isAdmin = isAdmin,
             )
-            val updated = _accounts.value.filterNot { it.key == account.key } + account
-            persist(updated, account.key)
-            activate(account, client)
+            mutex.withLock {
+                persist(_accounts.value.filterNot { it.key == account.key } + account, account.key)
+                activate(account, client)
+            }
             return account
         } catch (e: ApiException) {
             // A real answer from the server (wrong password, not Navidrome).
@@ -280,12 +329,12 @@ class SessionManager(
      * Adds (or switches to) "Music on this phone": the songs stored on the phone, played without a server. Needs the
      * music permission, which the sign-in screen asks for first.
      */
-    suspend fun signInLocal(): Account {
+    suspend fun signInLocal(): Account = mutex.withLock {
         val lib = com.vknxworks.navictrl.data.local.LocalServer
         _accounts.value.firstOrNull { it.isLocal }?.let { existing ->
             context.appDataStore.edit { it[activeKey] = existing.key }
             activate(existing)
-            return existing
+            return@withLock existing
         }
         val client = SubsonicClient(lib.BASE_URL, lib.USER, lib.PASSWORD, http)
         val account = Account(
@@ -297,7 +346,7 @@ class SessionManager(
         )
         persist(_accounts.value.filterNot { it.key == account.key } + account, account.key)
         activate(account, client)
-        return account
+        account
     }
 
     private fun Throwable.isTlsProblem(): Boolean {
@@ -312,37 +361,51 @@ class SessionManager(
         return false
     }
 
-    suspend fun switchTo(key: String) {
-        val acc = _accounts.value.firstOrNull { it.key == key } ?: return
+    suspend fun switchTo(key: String) = mutex.withLock {
+        val acc = _accounts.value.firstOrNull { it.key == key } ?: return@withLock
         context.appDataStore.edit { it[activeKey] = key }
         activate(acc)
     }
 
-    suspend fun signOut(key: String) {
+    suspend fun signOut(key: String) = mutex.withLock {
         val remaining = _accounts.value.filterNot { it.key == key }
         val nextActive = if (_active.value?.account?.key == key) remaining.firstOrNull() else _active.value?.account
         persist(remaining, nextActive?.key)
-        if (nextActive != null) activate(nextActive) else _active.value = null
+        if (nextActive != null) activate(nextActive) else none()
     }
 
     fun updateAdmin(isAdmin: Boolean) {
-        val acc = _active.value?.account ?: return
-        if (acc.isAdmin == isAdmin) return
-        val updated = acc.copy(isAdmin = isAdmin)
-        _active.value = _active.value?.copy(account = updated)
-        scope.launch { persist(_accounts.value.map { if (it.key == acc.key) updated else it }, acc.key) }
+        if (_active.value?.account?.isAdmin != !isAdmin) return
+        scope.launch {
+            mutex.withLock {
+                val s = _active.value ?: return@withLock
+                val updated = s.account.copy(isAdmin = isAdmin)
+                _active.value = s.copy(account = updated)
+                persist(_accounts.value.map { if (it.key == updated.key) updated else it }, updated.key)
+            }
+        }
     }
 
-    private fun clientFor(acc: Account): SubsonicClient? {
-        val password = passwordOf(acc) ?: return null
+    private fun clientFor(acc: Account, password: String): SubsonicClient {
         // Reconnects always use the saved address and scheme; never switch an https account to http.
         if (!acc.isLocal) CleartextPolicy.allowServer(acc.serverUrl)
         return SubsonicClient(acc.serverUrl, acc.username, password, http)
     }
 
-    private fun activate(acc: Account, client: SubsonicClient? = null) {
-        val c = client ?: clientFor(acc)
-        _active.value = c?.let { ActiveSession(acc, it) }
+    /** Opens [acc]; [shut] says so when that can't be done now. Call with [mutex] held. */
+    private suspend fun activate(acc: Account, client: SubsonicClient? = null) {
+        // "Music on this phone" has no password to open.
+        val password = when {
+            client != null -> null
+            acc.isLocal -> Secret.Text(com.vknxworks.navictrl.data.local.LocalServer.PASSWORD)
+            else -> withContext(Dispatchers.IO) { texts.read(acc.passwordEnc, wait = true) }
+        }
+        val shut = (password as? Secret.Unreadable)?.let { ShutSignIn(acc, it.busy) }
+        // This one first, or the page for a first sign-in would show for a moment.
+        if (shut != null) _shut.value = shut
+        _active.value = (client ?: (password as? Secret.Text)?.let { clientFor(acc, it.value) })?.let { ActiveSession(acc, it) }
+        _shut.value = shut
+        if (shut?.busy == true) askAgain()
     }
 
     private suspend fun persist(list: List<Account>, activeKeyValue: String?) {
@@ -351,5 +414,11 @@ class SessionManager(
             prefs[accountsKey] = ApiJson.encodeToString(ListSerializer(Account.serializer()), list)
             if (activeKeyValue != null) prefs[activeKey] = activeKeyValue else prefs.remove(activeKey)
         }
+    }
+
+    private companion object {
+        /** A list of accounts that couldn't be read is kept under this name and the time. */
+        const val ASIDE = "accounts_unreadable_"
+        val PAUSES = listOf(1_000L, 4_000L, 15_000L, 60_000L, 300_000L)
     }
 }

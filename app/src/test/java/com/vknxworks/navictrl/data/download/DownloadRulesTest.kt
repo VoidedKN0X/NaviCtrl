@@ -57,4 +57,18 @@ class DownloadRulesTest {
         assertEquals(listOf("c", "a", "b"), sortDownloaded(all, SongSort.ALBUM, true).map { it.id })
         assertEquals(listOf("b", "a", "c"), sortDownloaded(all, SongSort.DATE_ADDED, false).map { it.id })
     }
+
+    @Test fun anOldListJoinsWithoutDoubles() {
+        fun e(id: String, status: DownloadStatus, account: String = "k") = DownloadEntry(Song(id = id), account, status)
+        val now = listOf(e("a", DownloadStatus.DONE), e("c", DownloadStatus.QUEUED))
+        val older = listOf(e("a", DownloadStatus.FAILED), e("b", DownloadStatus.DONE), e("a", DownloadStatus.DONE, "other"))
+        val all = DownloadRepository.together(now, older)
+        assertEquals(listOf("k b", "other a", "k a", "k c"), all.map { it.accountKey + " " + it.song.id })
+        assertEquals(DownloadStatus.DONE, all.first { it.song.id == "a" && it.accountKey == "k" }.status)
+    }
+
+    @Test fun aDownloadThatWasRunningWaitsAgain() {
+        val saved = """[{"song":{"id":"a"},"accountKey":"k","status":"RUNNING","progress":0.5}]"""
+        assertEquals(listOf(DownloadEntry(Song(id = "a"), "k")), DownloadRepository.listOf(saved))
+    }
 }
