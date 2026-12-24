@@ -54,6 +54,8 @@ sealed interface Load<out T> {
 fun Throwable.friendlyMessage(): String = when (this) {
     is ApiException -> message ?: str(R.string.server_error)
     is UnknownHostException -> str(R.string.can_t_reach_the_server_check)
+    // Saving something encrypted failed: nothing to do with the server or the network.
+    is java.security.GeneralSecurityException, is java.security.ProviderException, is com.vknxworks.navictrl.data.auth.StorageBusyException -> str(R.string.storage_no_save)
     is java.net.ConnectException -> str(R.string.connection_refused_is_the_server_running)
     is java.net.SocketTimeoutException -> str(R.string.the_server_took_too_long_to)
     is javax.net.ssl.SSLException -> str(R.string.tls_failed, message ?: str(R.string.certificate_problem))
