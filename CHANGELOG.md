@@ -4,6 +4,23 @@ What changed in each NaviCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.22.2 (2026-12-24)
+
+Checked before this release was published, on a Samsung Galaxy S9 with a made-up music server. A build like the released one, updated from 0.22.1 with the app lock on: the PIN and the sign-in were kept, also after a restart, and a wrong PIN was refused. A test build with made-up failures of the secure keys and a made-up fingerprint: with the PIN's key failing, nothing on the phone changed, and the PIN worked again once the key did; the fingerprint opened the lock and a new PIN was chosen; with the fingerprint failing too, the reset kept the server, and NaviCtrl then said that the saved sign-in can't be opened. With only the key of the saved password gone, signing in again worked with just the password typed, and was kept after a restart. Not tried with NaviCtrl: secure storage that only doesn't answer for a moment, lists of downloads, favourites and playlists that can't be opened, a server with addresses that lead nowhere, the message for a sign-in that can't be saved, a phone that really lost its key, a real fingerprint, the reset with a real screen lock, a real music server, a save that fails because the phone can't replace a file, and the new pages in Dutch, German and French.
+
+### Fixed
+- **"Wrong PIN" for the right PIN after a phone update.** The PIN is checked with a key in the phone's secure hardware, and after a system update some phones can't use that key any more. NaviCtrl now asks the hardware itself. If the key is lost, the lock screen says so, your fingerprint opens it, and you choose a PIN again. Without a fingerprint, the phone's screen lock lets you reset the lock and keep everything but the saved password. If the secure storage only didn't answer, it says that instead of counting a wrong try.
+- **A saved sign-in that can't be opened no longer looks like signed out.** NaviCtrl says what happened, keeps it exactly as it was saved, and tries again by itself. You can also sign in again; the address and name are filled in.
+- **Lists of downloads, favourites and playlists on this phone that can't be opened are kept**, and join the new ones when they open again. Downloads wait instead of failing while the sign-in can't be opened.
+- "Music on this phone" no longer needs a saved password that opens.
+- When the phone's secure storage can't save your sign-in, NaviCtrl says so instead of giving a technical or general error.
+- When a server has several addresses and the first ones lead nowhere, which can happen with a VPN, NaviCtrl tries them side by side instead of waiting for one after the other.
+
+### Security
+- New keys for the PIN and your password are no longer made in the separate security chip but in the phone's ordinary secure hardware, and a key that still works moves over by itself. This gives up some protection against someone who takes the phone apart, for keys that survive a phone update.
+- Without a key, the queue and the lists on the phone are not saved, and never saved unencrypted.
+- A key is only replaced after the new copy was read back and opened, and nothing is deleted before that.
+
 ## v0.22.1 (2026-12-23)
 
 Checked before this release was published, with test builds on a Samsung Galaxy S9 against a stand-in server: updating from 0.22.0 with the app lock on keeps you signed in; Now playing upright and on its side, at normal and at the largest text size; setting the sleep timer, which still shows the minutes left after leaving the app and coming back.
