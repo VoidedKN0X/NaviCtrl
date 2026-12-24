@@ -285,7 +285,7 @@ class SessionManager(
         }
         // Only reached for an http:// address the user typed or confirmed in the "unencrypted" dialog.
         CleartextPolicy.allowServer(client.baseUrl)
-        try {
+        val (info, isAdmin) = try {
             val info = client.ping().serverInfo(client.baseUrl)
             if (info.type != null && !info.type.equals("navidrome", ignoreCase = true)) {
                 throw ApiException(str(R.string.this_is_a_x_server_navictrl, info.type))
@@ -294,18 +294,7 @@ class SessionManager(
             val isAdmin = runCatching { client.nativeLogin().isAdmin }
                 .recoverCatching { client.user().adminRole }
                 .getOrDefault(false)
-            val account = Account(
-                serverUrl = client.baseUrl,
-                username = username.trim(),
-                passwordEnc = storePassword(password),
-                serverVersion = info.serverVersion,
-                isAdmin = isAdmin,
-            )
-            mutex.withLock {
-                persist(_accounts.value.filterNot { it.key == account.key } + account, account.key)
-                activate(account, client)
-            }
-            return account
+            info to isAdmin
         } catch (e: ApiException) {
             // A real answer from the server (wrong password, not Navidrome).
             throw e
@@ -323,6 +312,19 @@ class SessionManager(
             }
             throw HttpFallbackNeeded("http://$raw", e)
         }
+        // Outside the block above: a save that fails says nothing about the connection, so it must never lead to HTTP.
+        val account = Account(
+            serverUrl = client.baseUrl,
+            username = username.trim(),
+            passwordEnc = storePassword(password),
+            serverVersion = info.serverVersion,
+            isAdmin = isAdmin,
+        )
+        mutex.withLock {
+            persist(_accounts.value.filterNot { it.key == account.key } + account, account.key)
+            activate(account, client)
+        }
+        return account
     }
 
     /**
