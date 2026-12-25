@@ -398,7 +398,6 @@ fun AccountsScreen() {
             onDismiss = { removing = null },
         ) {
             removing = null
-            if (key == active?.account?.key) c.music.reset()
             c.runTask { c.signOut(key) }
         }
     }

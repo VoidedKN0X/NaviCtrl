@@ -7,6 +7,7 @@ import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import coil3.SingletonImageLoader
+import com.vknxworks.navictrl.data.NotErasedException
 import com.vknxworks.navictrl.data.api.SubsonicClient
 import com.vknxworks.navictrl.data.auth.SessionManager
 import com.vknxworks.navictrl.data.crypto.DataKeyStore
@@ -168,7 +169,10 @@ class AppContainer(val context: Context) {
      * downloads: its songs in the playback cache, cached artwork and lyrics, and its saved queue.
      */
     suspend fun signOut(key: String) {
+        val playing = sessions.active.value?.account?.key == key
         sessions.signOut(key)
+        // Only now: when signing out didn't work, the music goes on.
+        if (playing) withContext(Dispatchers.Main) { music.reset() }
         withContext(Dispatchers.IO) {
             runCatching {
                 playbackCache?.let { cache ->
@@ -219,19 +223,23 @@ class AppContainer(val context: Context) {
     suspend fun replaceLostLock(pin: String): Unit = withContext(Dispatchers.Default) { vault.setUp(pin) }
 
     /**
-     * "Forgot PIN?": the sealed passwords can't be read any more, so forget every account, and the
-     * downloads, playback cache, saved queues and artwork kept for them. Throws, with the lock still on, when the accounts
-     * can't be removed now.
+     * "Forgot PIN?": the sealed passwords can't be read any more, so forget every account, and the downloads, saved queue,
+     * lyrics, playback cache and artwork kept for them. Throws, with the lock still on, when something couldn't be deleted:
+     * it can be done again, also when the accounts are gone already.
      */
     suspend fun forgetEverything() {
-        if (MusicService.running) runCatching { music.reset() }
-        val keys = sessions.knownKeys()
-        downloads.deleteEverything()
-        runCatching { lyrics.forgetEverything() }
+        // First, because this can fail: then nothing is gone.
         sessions.forgetAllAccounts(settings::wipe)
+        // Before its queue goes, or it would be saved again.
+        if (MusicService.running) runCatching { music.reset() }
+        val gone = listOf<suspend () -> Boolean>(
+            { downloads.deleteEverything() },
+            { lyrics.forgetEverything() },
+            { withContext(Dispatchers.IO) { MusicController.forgetEveryQueue(context) } },
+        ).map { delete -> runCatching { delete() }.getOrDefault(false) }.all { it }
         withContext(Dispatchers.IO) {
+            // Only caches: NaviCtrl shows nothing of them without the account they belong to, and Android may clear them too.
             runCatching { playbackCache?.let { cache -> cache.keys.toList().forEach(cache::removeResource) } }
-            keys.forEach { key -> runCatching { MusicController.forgetSavedQueue(context, key, dataKeys) } }
             runCatching {
                 SingletonImageLoader.get(context).let { loader ->
                     loader.memoryCache?.clear()
@@ -239,8 +247,9 @@ class AppContainer(val context: Context) {
                 }
             }
         }
-        AppLock.markUnlocked()
+        if (!gone) throw NotErasedException()
         vault.disable()
+        AppLock.markUnlocked()
     }
 
     /** Locked: wipe the key from memory and drop the session, unless music or downloads need it. */

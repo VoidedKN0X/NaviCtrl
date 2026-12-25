@@ -10,6 +10,8 @@ import com.vknxworks.navictrl.data.api.AlbumSort
 import com.vknxworks.navictrl.data.api.SongSort
 import com.vknxworks.navictrl.R
 import com.vknxworks.navictrl.data.appDataStore
+import com.vknxworks.navictrl.data.auth.LastList
+import com.vknxworks.navictrl.data.auth.savedAccounts
 import com.vknxworks.navictrl.data.save
 import com.vknxworks.navictrl.data.NotSavedException
 import kotlinx.coroutines.CoroutineScope
@@ -146,11 +148,18 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val legacy = listOf(booleanPreferencesKey("usage_stats"), booleanPreferencesKey("usage_stats_asked"))
     }
 
+    /** The copy of the list of accounts. */
+    internal val lastAccounts = LastList(java.io.File(context.noBackupFilesDir, "accounts.copy"))
+
     /**
      * The settings and the accounts. While they can't be read, the settings are the defaults with everything that hides something
      * on, and the accounts aren't known: that is never "signed out". Nobody else reads or writes the file.
      */
-    val safe = SafePrefs(context.appDataStore, java.io.File(context.filesDir, "datastore/navictrl.preferences_pb")) {
+    val safe = SafePrefs(
+        context.appDataStore,
+        java.io.File(context.filesDir, "datastore/navictrl.preferences_pb"),
+        usable = { p -> lastAccounts.usable(p[stringPreferencesKey("accounts")], ::savedAccounts) },
+    ) {
         it[K.hideScreenshots] = true
         it[K.hideRecents] = true
         it[K.scrobble] = false
@@ -235,9 +244,6 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val left = java.io.File(context.filesDir, "datastore").listFiles().orEmpty().filter { ".unreadable-" in it.name }.filterNot { it.delete() }
         if (left.isNotEmpty()) throw NotSavedException(java.io.IOException("can't delete ${left.first().name}"))
     }
-
-    /** Something that couldn't be read was set aside: what is missing now may be in it, so nothing is cleaned up for that. */
-    fun hasAside(): Boolean = java.io.File(context.filesDir, "datastore").list().orEmpty().any { ".unreadable-" in it }
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
         safe.save { p ->

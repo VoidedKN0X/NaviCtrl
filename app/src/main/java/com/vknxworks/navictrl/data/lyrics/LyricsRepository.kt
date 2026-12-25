@@ -66,8 +66,8 @@ class LyricsRepository(
         lock.withLock { File(root, accountDir(accountKey)).deleteRecursively() }
     }
 
-    /** "Forgot PIN?": forget every cached lyric. */
-    suspend fun forgetEverything() = withContext(Dispatchers.IO) {
+    /** "Forgot PIN?": forget every cached lyric. False: something is left. */
+    suspend fun forgetEverything(): Boolean = withContext(Dispatchers.IO) {
         lock.withLock { root.deleteRecursively() }
     }
 

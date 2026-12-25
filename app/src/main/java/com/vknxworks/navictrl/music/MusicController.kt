@@ -851,6 +851,15 @@ class MusicController(private val context: Context, private val c: AppContainer)
             }
         }
 
+        /** "Forgot PIN?": whoever's it is. False: something is left. Never on the main thread. */
+        fun forgetEveryQueue(context: Context): Boolean = forgetQueue(context.filesDir)
+
+        internal fun forgetQueue(folder: File): Boolean = synchronized(queueFileLock) {
+            val all = listOf("", ".tmp", ".seal.tmp").map { File(folder, QUEUE_FILE + it) }
+            all.forEach { it.delete() }
+            all.none { it.exists() }
+        }
+
         /** Deletes the saved queue if it belongs to [accountKey] (called on sign-out). Never on the main thread. */
         fun forgetSavedQueue(context: Context, accountKey: String, keys: DataKeyStore) {
             val file = File(context.filesDir, QUEUE_FILE)

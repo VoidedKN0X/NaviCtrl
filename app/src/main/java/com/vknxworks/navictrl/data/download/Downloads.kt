@@ -172,12 +172,13 @@ class DownloadRepository(
     /** Something is queued or downloading, for any account. */
     fun busy(): Boolean = _entries.value.any { it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.RUNNING }
 
-    /** "Forgot PIN?" in the app lock: every download of every account, its files and anything still queued. */
-    suspend fun deleteEverything() = withContext(Dispatchers.IO) {
+    /** "Forgot PIN?" in the app lock: every download of every account, its files and anything still queued. False: something is left. */
+    suspend fun deleteEverything(): Boolean = withContext(Dispatchers.IO) {
         WorkManager.getInstance(context).cancelAllWorkByTag(TAG)
         // Everything goes on purpose here, also a list that couldn't be opened.
-        runCatching { kept.wipe() }
-        root.listFiles()?.forEach { it.deleteRecursively() }
+        val list = runCatching { kept.wipe() }.isSuccess
+        val files = root.listFiles().orEmpty().map { it.deleteRecursively() }.all { it }
+        list && files
     }
 
     fun usedBytes(list: List<DownloadEntry>): Long = forActive(list).filter { it.status == DownloadStatus.DONE }.sumOf { it.bytes }

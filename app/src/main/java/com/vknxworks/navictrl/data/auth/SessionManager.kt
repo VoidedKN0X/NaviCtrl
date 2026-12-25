@@ -73,6 +73,9 @@ data class ActiveSession(val account: Account, val client: SubsonicClient)
 /** A saved sign-in that can't be opened. [busy]: the phone's secure storage only doesn't answer now; otherwise its key is lost. */
 data class ShutSignIn(val account: Account, val busy: Boolean)
 
+/** The list as it is saved. Throws when it is damaged. */
+internal fun savedAccounts(text: String): List<Account> = ApiJson.decodeFromString(ListSerializer(Account.serializer()), text)
+
 /**
  * Saved Navidrome accounts and the active one. Passwords never leave the Keystore-encrypted store and,
  * with the app lock on, are also sealed with the app lock's key, so they can only be read while it's unlocked.
@@ -90,7 +93,7 @@ class SessionManager(
 
     /** The setting of the lock from before the PIN. See [LastList.find]. */
     private val oldLockKey = booleanPreferencesKey("app_lock")
-    private val last = LastList(java.io.File(context.noBackupFilesDir, "accounts.copy"))
+    private val last = settings.lastAccounts
 
     /** The list came from the copy, and couldn't be saved in the settings yet. */
     private var rescued = false
@@ -156,7 +159,7 @@ class SessionManager(
     private suspend fun read() {
         if (_loaded.value) return
         val prefs = safe.data.first()
-        val found = last.find(prefs[accountsKey], mayKeep(prefs)) { ApiJson.decodeFromString(ListSerializer(Account.serializer()), it) }
+        val found = last.find(prefs[accountsKey], mayKeep(prefs), ::savedAccounts)
         // Damaged: kept, or the next change would take its place. With a full storage, together with that change.
         damaged = found.damaged
         found.damaged?.let { saved -> runCatching { safe.save { it.keepAside(ASIDE, saved, System.currentTimeMillis()) } } }
@@ -264,10 +267,6 @@ class SessionManager(
         val seal = vault.enabled
         save(_accounts.value.map { acc -> runCatching { acc.with(texts.again(acc.passwordEnc, seal)) }.getOrDefault(acc) })
     }
-
-    /** The saved accounts, also while the settings can't be read: for "Forgot PIN?", which has to know what there is. */
-    fun knownKeys(): List<String> =
-        _accounts.value.ifEmpty { last.find(null, mayKeep = true) { ApiJson.decodeFromString(ListSerializer(Account.serializer()), it) }.list }.map { it.key }
 
     /** The app lock was turned on: seal every saved password with its key too. */
     suspend fun sealPasswords() = mutex.withLock { sealAll() }

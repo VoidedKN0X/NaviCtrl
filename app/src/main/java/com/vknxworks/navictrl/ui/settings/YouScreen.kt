@@ -269,7 +269,6 @@ fun YouScreen() {
             onDismiss = { confirmSignOut = false },
         ) {
             confirmSignOut = false
-            c.music.reset()
             c.runTask { c.signOut(acc.key) }
         }
     }
