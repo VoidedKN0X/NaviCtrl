@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl
 
+import kotlinx.coroutines.NonCancellable
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -210,9 +211,18 @@ class AppContainer(val context: Context) {
      * lock still on, when they can't now.
      */
     suspend fun disableLock() {
-        sessions.unsealPasswords()
-        settings.update { it.copy(appLock = false) }
-        vault.disable()
+        try {
+            sessions.unsealPasswords()
+            settings.update { it.copy(appLock = false) }
+            vault.disable()
+        } catch (e: Exception) {
+            // Still on: sealed again at once. What can't be saved now either is sealed at the next unlock.
+            withContext(NonCancellable) {
+                runCatching { settings.update { it.copy(appLock = true) } }
+                runCatching { sessions.sealPasswords() }
+            }
+            throw e
+        }
     }
 
     /**
@@ -231,7 +241,7 @@ class AppContainer(val context: Context) {
         // First, because this can fail: then nothing is gone.
         sessions.forgetAllAccounts(settings::wipe)
         // Before its queue goes, or it would be saved again.
-        if (MusicService.running) runCatching { music.reset() }
+        withContext(Dispatchers.Main) { if (MusicService.running) runCatching { music.reset() } }
         val gone = listOf<suspend () -> Boolean>(
             { downloads.deleteEverything() },
             { lyrics.forgetEverything() },

@@ -61,6 +61,7 @@ fun Throwable.friendlyMessage(): String = when (this) {
     is javax.net.ssl.SSLException -> str(R.string.tls_failed, message ?: str(R.string.certificate_problem))
     is com.vknxworks.navictrl.data.NotSavedException -> str(R.string.not_saved_on_phone)
     is com.vknxworks.navictrl.data.NotErasedException -> str(R.string.lock_erase_failed)
+    is com.vknxworks.navictrl.data.lock.LockStillOnException -> str(R.string.lock_off_failed)
     is IOException -> message ?: str(R.string.network_error)
     else -> message ?: this::class.simpleName ?: str(R.string.something_went_wrong)
 }.redactAuth()
