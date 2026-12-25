@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.settings
 
+import com.vknxworks.navictrl.ui.components.runTask
 import com.vknxworks.navictrl.ui.theme.pulseBackground
 import com.vknxworks.navictrl.ui.theme.PulseAccent
 import androidx.compose.material3.ButtonDefaults
@@ -121,7 +122,7 @@ fun SettingsScreen() {
     val c = context.container
     val scope = rememberCoroutineScope()
     val s by c.settings.settings.collectAsStateWithLifecycle()
-    fun update(t: (AppSettings) -> AppSettings) { scope.launch { c.settings.update(t) } }
+    fun update(t: (AppSettings) -> AppSettings) { c.runTask { c.settings.update(t) } }
 
     Scaffold(
         modifier = Modifier.pulseBackground(),
@@ -365,7 +366,7 @@ fun AccountsScreen() {
                         onClick = if (isActive) null else {
                             {
                                 c.music.reset()
-                                scope.launch { c.sessions.switchTo(a.key) }
+                                c.runTask { c.sessions.switchTo(a.key) }
                                 Unit
                             }
                         },

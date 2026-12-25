@@ -184,8 +184,12 @@ private fun PlaylistContent(p: Playlist, loader: Loader<Playlist>) {
                                 // now (it may have changed in another app since this page loaded).
                                 val now = c.api.playlist(p.id).entry
                                 val at = if (now.getOrNull(i)?.id == s.id) i else now.indexOfFirst { it.id == s.id }
-                                if (at >= 0) c.api.updatePlaylist(p.id, removeIndexes = listOf(at))
-                                c.playlistsChanged()
+                                try {
+                                    if (at >= 0) c.api.updatePlaylist(p.id, removeIndexes = listOf(at))
+                                } finally {
+                                    // Also when no answer came: the page then shows what the server has now.
+                                    c.playlistsChanged()
+                                }
                                 Toast.makeText(context, str(R.string.removed_from_x, p.name), Toast.LENGTH_SHORT).show()
                             }
                         },

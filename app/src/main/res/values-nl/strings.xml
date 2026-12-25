@@ -516,4 +516,6 @@
     <string name="signin_shut_still">Het kan nog steeds niet geopend worden. Er is niets veranderd.</string>
     <string name="signin_shut_other">%1$s openen</string>
     <string name="storage_no_save">De beveiligde opslag van de telefoon gaf geen antwoord, dus dit kon niet worden bewaard. Probeer het zo meteen opnieuw. Blijft dit gebeuren, herstart dan de telefoon.</string>
+    <string name="no_answer_check_first">De server gaf geen antwoord, dus het is niet bekend of dit is uitgevoerd. Kijk dat eerst na voor je het opnieuw doet.</string>
+    <string name="not_saved_on_phone">De telefoon kon dit niet opslaan. Kijk of de opslag vol is.</string>
 </resources>

@@ -15,6 +15,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import okhttp3.Call
+import okhttp3.ConnectionPool
+import okhttp3.EventListener
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -24,8 +27,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.concurrent.TimeUnit
 import com.vknxworks.navictrl.R
 import com.vknxworks.navictrl.str
 
@@ -78,8 +83,29 @@ class SubsonicClient(
     /** Calls an endpoint and returns the inner subsonic-response object. */
     suspend fun call(endpoint: String, params: List<Pair<String, Any?>> = emptyList(), client: String = CLIENT): JsonObject = withContext(Dispatchers.IO) {
         val req = Request.Builder().url(restUrl(endpoint, params, freshAuth = true, client = client)).get().build()
-        http.newCall(req).execute().use { resp -> parse(resp) }
+        if (onlyAsks(endpoint)) return@withContext http.newCall(req).execute().use { resp -> parse(resp) }
+        var sent = false
+        val listener = object : EventListener() {
+            override fun requestHeadersStart(call: Call) { sent = true }
+        }
+        try {
+            once.newBuilder().eventListener(listener).build().newCall(req).execute().use { resp -> parse(resp) }
+        } catch (e: IOException) {
+            if (sent) throw ApiException(str(R.string.no_answer_check_first))
+            throw e
+        }
     }
+
+    /**
+     * For what changes something on the server. Subsonic asks for that with a GET too, and OkHttp repeats a GET by itself
+     * when the connection ends before the answer: a song would be added twice. So nothing is repeated here, and every
+     * change gets a connection of its own; a kept one that the server closed meanwhile would make it fail without need.
+     */
+    private val once: OkHttpClient by lazy {
+        http.newBuilder().retryOnConnectionFailure(false).connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS)).build()
+    }
+
+    private fun onlyAsks(endpoint: String) = endpoint == "ping" || endpoint.startsWith("get") || endpoint.startsWith("search")
 
     /** Whether the server takes parameters in a POST body (OpenSubsonic formPost); null until asked. */
     @Volatile var formPost: Boolean? = null

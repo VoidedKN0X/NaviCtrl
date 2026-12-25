@@ -545,4 +545,6 @@
     <string name="signin_shut_still">It still can\'t be opened. Nothing was changed.</string>
     <string name="signin_shut_other">Open %1$s instead</string>
     <string name="storage_no_save">The phone\'s secure storage didn\'t answer, so this couldn\'t be saved. Try again in a moment. If this keeps happening, restart the phone.</string>
+    <string name="no_answer_check_first">The server didn\'t answer, so it isn\'t known whether this was done. Check first before you do it again.</string>
+    <string name="not_saved_on_phone">The phone couldn\'t save this. Check whether its storage is full.</string>
 </resources>

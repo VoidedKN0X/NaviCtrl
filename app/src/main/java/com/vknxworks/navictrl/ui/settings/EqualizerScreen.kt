@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.settings
 
+import com.vknxworks.navictrl.ui.components.runTask
 import com.vknxworks.navictrl.ui.theme.pulseBackground
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +79,7 @@ fun EqualizerScreen() {
     val scope = rememberCoroutineScope()
     val s by c.settings.settings.collectAsStateWithLifecycle()
     val info = remember { AudioFx.info(context) }
-    fun update(t: (AppSettings) -> AppSettings) { scope.launch { c.settings.update(t) } }
+    fun update(t: (AppSettings) -> AppSettings) { c.runTask { c.settings.update(t) } }
 
     Scaffold(
         modifier = Modifier.pulseBackground(),

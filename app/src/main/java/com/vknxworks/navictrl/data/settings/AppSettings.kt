@@ -4,13 +4,13 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vknxworks.navictrl.data.api.AlbumSort
 import com.vknxworks.navictrl.data.api.SongSort
 import com.vknxworks.navictrl.R
 import com.vknxworks.navictrl.data.appDataStore
+import com.vknxworks.navictrl.data.savePrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -152,7 +152,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
 
     init {
         // Delete what the removed optional stats stored, so nothing of them stays on the phone.
-        scope.launch { context.appDataStore.edit { p -> K.legacy.forEach { p.remove(it) } } }
+        scope.launch { runCatching { context.savePrefs { p -> K.legacy.forEach { p.remove(it) } } } }
     }
 
     /** The stored settings as they're read and changed, without [settings]' placeholder defaults at start-up. */
@@ -198,7 +198,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
     )
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
-        context.appDataStore.edit { p ->
+        context.savePrefs { p ->
             val s = transform(p.toSettings())
             p[K.wifiBitrate] = s.wifiBitrate
             p[K.mobileBitrate] = s.mobileBitrate

@@ -530,4 +530,6 @@
     <string name="signin_shut_still">Elle ne peut toujours pas être ouverte. Rien n\'a été modifié.</string>
     <string name="signin_shut_other">Ouvrir %1$s à la place</string>
     <string name="storage_no_save">Le stockage sécurisé du téléphone n\'a pas répondu, donc rien n\'a pu être enregistré. Réessayez dans un instant. Si cela continue, redémarrez le téléphone.</string>
+    <string name="no_answer_check_first">Le serveur n\'a pas répondu : on ne sait pas si l\'action a été effectuée. Vérifiez avant de recommencer.</string>
+    <string name="not_saved_on_phone">Le téléphone n\'a pas pu enregistrer ceci. Vérifiez si son stockage est plein.</string>
 </resources>

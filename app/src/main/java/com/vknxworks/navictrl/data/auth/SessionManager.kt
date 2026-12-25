@@ -3,7 +3,6 @@ package com.vknxworks.navictrl.data.auth
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import android.content.Context
 import android.net.Uri
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vknxworks.navictrl.data.api.ApiException
 import com.vknxworks.navictrl.data.api.ApiJson
@@ -12,6 +11,7 @@ import com.vknxworks.navictrl.data.api.ping
 import com.vknxworks.navictrl.data.api.serverInfo
 import com.vknxworks.navictrl.data.api.user
 import com.vknxworks.navictrl.data.appDataStore
+import com.vknxworks.navictrl.data.savePrefs
 import com.vknxworks.navictrl.data.lock.LockVault
 import com.vknxworks.navictrl.data.net.CleartextPolicy
 import kotlinx.coroutines.CoroutineScope
@@ -127,12 +127,16 @@ class SessionManager(
         scope.launch { load() }
     }
 
+    /** A saved list of accounts that couldn't be read. */
+    @Volatile private var damaged: String? = null
+
     private suspend fun load() = mutex.withLock {
         val prefs = context.appDataStore.data.first()
         val list = prefs[accountsKey]?.let { saved ->
             runCatching { ApiJson.decodeFromString(ListSerializer(Account.serializer()), saved) }.getOrElse {
-                // Damaged: kept, or the next change would take its place.
-                context.appDataStore.edit { it.keepAside(ASIDE, saved, System.currentTimeMillis()) }
+                // Damaged: kept, or the next change would take its place. With a full storage, together with that change.
+                damaged = saved
+                runCatching { context.savePrefs { it.keepAside(ASIDE, saved, System.currentTimeMillis()) } }
                 null
             }
         }.orEmpty()
@@ -260,7 +264,8 @@ class SessionManager(
     suspend fun forgetAllAccounts() = mutex.withLock {
         none()
         persist(emptyList(), null)
-        context.appDataStore.edit { prefs -> prefs.asMap().keys.filter { it.name.startsWith(ASIDE) }.forEach { prefs.remove(it) } }
+        damaged = null
+        context.savePrefs { prefs -> prefs.asMap().keys.filter { it.name.startsWith(ASIDE) }.forEach { prefs.remove(it) } }
         isLocked = false
         _ready.value = true
     }
@@ -334,7 +339,7 @@ class SessionManager(
     suspend fun signInLocal(): Account = mutex.withLock {
         val lib = com.vknxworks.navictrl.data.local.LocalServer
         _accounts.value.firstOrNull { it.isLocal }?.let { existing ->
-            context.appDataStore.edit { it[activeKey] = existing.key }
+            context.savePrefs { it[activeKey] = existing.key }
             activate(existing)
             return@withLock existing
         }
@@ -365,7 +370,7 @@ class SessionManager(
 
     suspend fun switchTo(key: String) = mutex.withLock {
         val acc = _accounts.value.firstOrNull { it.key == key } ?: return@withLock
-        context.appDataStore.edit { it[activeKey] = key }
+        context.savePrefs { it[activeKey] = key }
         activate(acc)
     }
 
@@ -411,11 +416,14 @@ class SessionManager(
     }
 
     private suspend fun persist(list: List<Account>, activeKeyValue: String?) {
-        _accounts.value = list
-        context.appDataStore.edit { prefs ->
+        // Saved first: when that fails, everything stays as it was.
+        context.savePrefs { prefs ->
+            damaged?.let { prefs.keepAside(ASIDE, it, System.currentTimeMillis()) }
             prefs[accountsKey] = ApiJson.encodeToString(ListSerializer(Account.serializer()), list)
             if (activeKeyValue != null) prefs[activeKey] = activeKeyValue else prefs.remove(activeKey)
         }
+        damaged = null
+        _accounts.value = list
     }
 
     private companion object {

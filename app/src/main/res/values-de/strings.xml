@@ -530,4 +530,6 @@
     <string name="signin_shut_still">Sie lässt sich immer noch nicht öffnen. Es wurde nichts geändert.</string>
     <string name="signin_shut_other">Stattdessen %1$s öffnen</string>
     <string name="storage_no_save">Der sichere Speicher des Telefons hat nicht geantwortet, deshalb konnte das nicht gespeichert werden. Versuche es gleich noch einmal. Passiert das weiterhin, starte das Telefon neu.</string>
+    <string name="no_answer_check_first">Der Server hat nicht geantwortet. Es ist nicht bekannt, ob dies ausgeführt wurde. Prüfe es, bevor du es wiederholst.</string>
+    <string name="not_saved_on_phone">Das Handy konnte dies nicht speichern. Prüfe, ob der Speicher voll ist.</string>
 </resources>

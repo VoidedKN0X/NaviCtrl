@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.only
+import com.vknxworks.navictrl.ui.components.runTask
 import com.vknxworks.navictrl.ui.theme.islandSource
 
 import com.vknxworks.navictrl.ui.theme.pulseBackground
@@ -146,7 +147,7 @@ private fun SavedSignIn(shut: ShutSignIn) {
         busy = shut.busy,
         others = accounts.filter { it.key != shut.account.key }.map { it.key to if (it.isLocal) it.serverName else "${it.username} (${it.serverName})" },
         onRetry = { c.sessions.retry() },
-        onOpen = { c.sessions.switchTo(it) },
+        onOpen = { c.runTask { c.sessions.switchTo(it) } },
         onSignIn = { again = true },
     )
 }

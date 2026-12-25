@@ -59,6 +59,7 @@ fun Throwable.friendlyMessage(): String = when (this) {
     is java.net.ConnectException -> str(R.string.connection_refused_is_the_server_running)
     is java.net.SocketTimeoutException -> str(R.string.the_server_took_too_long_to)
     is javax.net.ssl.SSLException -> str(R.string.tls_failed, message ?: str(R.string.certificate_problem))
+    is com.vknxworks.navictrl.data.NotSavedException -> str(R.string.not_saved_on_phone)
     is IOException -> message ?: str(R.string.network_error)
     else -> message ?: this::class.simpleName ?: str(R.string.something_went_wrong)
 }.redactAuth()

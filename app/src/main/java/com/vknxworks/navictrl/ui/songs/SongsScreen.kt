@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vknxworks.navictrl.ui.components.runTask
 import com.vknxworks.navictrl.container
 import com.vknxworks.navictrl.data.api.Song
 import com.vknxworks.navictrl.data.api.SongSort
@@ -194,7 +195,7 @@ fun SongsScreen() {
             CtrlSquareButton(
                 Icons.Outlined.DownloadForOffline,
                 stringResource(if (settings.downloadedOnly) R.string.show_all_songs else R.string.show_downloaded_only),
-                onClick = { scope.launch { c.settings.update { it.copy(downloadedOnly = !it.downloadedOnly) } } },
+                onClick = { c.runTask { c.settings.update { it.copy(downloadedOnly = !it.downloadedOnly) } } },
                 active = settings.downloadedOnly,
             )
             TopBarAction(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_songs)) { sortSheet = true }
@@ -280,7 +281,7 @@ fun SongsScreen() {
 
     if (sortSheet) {
         SortSheet(sort, asc, onDismiss = { sortSheet = false }) { newSort, newAsc ->
-            scope.launch { c.settings.update { it.copy(songSort = newSort, songSortAscending = newAsc) } }
+            c.runTask { c.settings.update { it.copy(songSort = newSort, songSortAscending = newAsc) } }
         }
     }
 }
