@@ -4,6 +4,19 @@ What changed in each NaviCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.22.3 (2026-12-25)
+
+### Fixed
+- **A change is sent to the server once.** When the connection ended before the answer, NaviCtrl could send the same change again by itself, and removing one song from a playlist could remove the next one too. It now says that no answer came and that the change may have been made, so you can check first.
+- When the phone's storage is full, a change to the settings or accounts is refused with a message and everything stays as it was saved.
+- **Damaged settings no longer count as none.** The accounts are in the same file as the settings. When it couldn't be read, NaviCtrl could close at the start or look signed out with the standard settings. Now it says so, changes nothing, and lets you try again or start over. Until then "Hide in screenshots" and "Hide in recent apps" count as on, and nothing is reported as played. A file that is only unreadable for a moment is tried again by itself.
+- **"Forgot PIN?" only takes the lock off once the accounts, downloads, saved queue and lyrics are deleted.** The downloads were deleted first, also when the accounts then couldn't be, and the lock went off when something was left. Now the accounts go first; when something is left, NaviCtrl says so and stays locked, and you can try again.
+- The last good list of accounts is also kept in a copy. When the settings file is damaged or cut off, they come back from it, with their sign-ins as encrypted as before.
+
+### Security
+- **The app lock only goes off once that is saved.** On a phone with full storage, turning it off could delete its keys although "off" wasn't saved, and at the next start no PIN opened the lock any more. Now the lock stays on, your PIN keeps working, and NaviCtrl says so.
+- **A damaged lock file no longer opens the app.** Android reads such a file as an empty one, so NaviCtrl took it for "no app lock". The lock is now saved in two places with a checksum. If one is damaged, the other counts and your PIN keeps working. If both are, the app stays locked.
+
 ## v0.22.2 (2026-12-24)
 
 Checked before this release was published, on a Samsung Galaxy S9 with a made-up music server. A build like the released one, updated from 0.22.1 with the app lock on: the PIN and the sign-in were kept, also after a restart, and a wrong PIN was refused. A test build with made-up failures of the secure keys and a made-up fingerprint: with the PIN's key failing, nothing on the phone changed, and the PIN worked again once the key did; the fingerprint opened the lock and a new PIN was chosen; with the fingerprint failing too, the reset kept the server, and NaviCtrl then said that the saved sign-in can't be opened. With only the key of the saved password gone, signing in again worked with just the password typed, and was kept after a restart. Not tried with NaviCtrl: secure storage that only doesn't answer for a moment, lists of downloads, favourites and playlists that can't be opened, a server with addresses that lead nowhere, the message for a sign-in that can't be saved, a phone that really lost its key, a real fingerprint, the reset with a real screen lock, a real music server, a save that fails because the phone can't replace a file, and the new pages in Dutch, German and French.
