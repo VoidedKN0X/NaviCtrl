@@ -193,7 +193,8 @@ class DownloadRepository(
     suspend fun perform(accountKey: String, id: String, attempt: Int, onProgress: suspend (Float) -> Unit): Outcome {
         // The worker may start the process cold; wait until saved state is read.
         kept.ready.first { it }
-        sessions.loaded.first { it }
+        // The settings can't be read, and the accounts with them: nothing is known of them now.
+        if (!sessions.loadedOrNot()) return Outcome.RETRY
         // The list is encrypted and can't be opened right now: nothing of it is known and nothing may be written
         // to it, so no file is touched either. Try again later; this download is picked up once the list opens
         // ("Try again"), and ends below when it's no longer in the list ("Start empty").

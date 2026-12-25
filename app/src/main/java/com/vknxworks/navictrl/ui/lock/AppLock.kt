@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.lock
 
+import com.vknxworks.navictrl.ui.components.runTask
 import com.vknxworks.navictrl.ui.components.ConfirmDialog
 import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.navictrl.ui.theme.pulseBackground
@@ -722,11 +723,11 @@ private fun PinLockScreen() {
                         val a = activity
                         if (!AppLock.screenLockSet(context)) {
                             // No screen lock on the phone to confirm with: reset as before.
-                            scope.launch { c.forgetEverything() }
+                            c.runTask { c.forgetEverything() }
                         } else if (a != null && !a.isFinishing && !a.isDestroyed) {
                             // Only the phone's owner may reset it: confirm with the phone's own screen lock first.
                             AppLock.screenLockAuthenticate(a, onCancel = {}) { error ->
-                                if (error == null) scope.launch { c.forgetEverything() } else message = error
+                                if (error == null) c.runTask { c.forgetEverything() } else message = error
                             }
                         }
                     },

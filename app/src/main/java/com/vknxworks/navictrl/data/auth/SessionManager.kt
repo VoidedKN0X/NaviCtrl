@@ -3,6 +3,8 @@ package com.vknxworks.navictrl.data.auth
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import android.content.Context
 import android.net.Uri
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vknxworks.navictrl.data.api.ApiException
 import com.vknxworks.navictrl.data.api.ApiJson
@@ -10,17 +12,20 @@ import com.vknxworks.navictrl.data.api.SubsonicClient
 import com.vknxworks.navictrl.data.api.ping
 import com.vknxworks.navictrl.data.api.serverInfo
 import com.vknxworks.navictrl.data.api.user
-import com.vknxworks.navictrl.data.appDataStore
-import com.vknxworks.navictrl.data.savePrefs
+import com.vknxworks.navictrl.data.save
+import com.vknxworks.navictrl.data.settings.SettingsRepository
 import com.vknxworks.navictrl.data.lock.LockVault
 import com.vknxworks.navictrl.data.net.CleartextPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -74,12 +79,23 @@ data class ShutSignIn(val account: Account, val busy: Boolean)
  */
 class SessionManager(
     private val context: Context,
+    private val settings: SettingsRepository,
     private val http: OkHttpClient,
     private val vault: LockVault,
     private val scope: CoroutineScope,
 ) {
+    private val safe = settings.safe
     private val accountsKey = stringPreferencesKey("accounts")
     private val activeKey = stringPreferencesKey("active_account")
+
+    /** The setting of the lock from before the PIN. See [LastList.find]. */
+    private val oldLockKey = booleanPreferencesKey("app_lock")
+    private val last = LastList(java.io.File(context.noBackupFilesDir, "accounts.copy"))
+
+    /** The list came from the copy, and couldn't be saved in the settings yet. */
+    private var rescued = false
+
+    private fun mayKeep(prefs: Preferences) = vault.enabled || prefs[oldLockKey] != true
 
     private val _accounts = MutableStateFlow<List<Account>>(emptyList())
     val accounts: StateFlow<List<Account>> = _accounts.asStateFlow()
@@ -130,30 +146,39 @@ class SessionManager(
     /** A saved list of accounts that couldn't be read. */
     @Volatile private var damaged: String? = null
 
-    private suspend fun load() = mutex.withLock {
-        val prefs = context.appDataStore.data.first()
-        val list = prefs[accountsKey]?.let { saved ->
-            runCatching { ApiJson.decodeFromString(ListSerializer(Account.serializer()), saved) }.getOrElse {
-                // Damaged: kept, or the next change would take its place. With a full storage, together with that change.
-                damaged = saved
-                runCatching { context.savePrefs { it.keepAside(ASIDE, saved, System.currentTimeMillis()) } }
-                null
-            }
-        }.orEmpty()
+    private suspend fun load() {
+        // Not with the mutex: this waits while the settings can't be read, and "Forgot PIN?" has to work then too.
+        // And for the settings themselves: they say how something is loaded, and with a session things are loaded.
+        settings.real.first { it }
+        mutex.withLock { read() }
+    }
+
+    private suspend fun read() {
+        if (_loaded.value) return
+        val prefs = safe.data.first()
+        val found = last.find(prefs[accountsKey], mayKeep(prefs)) { ApiJson.decodeFromString(ListSerializer(Account.serializer()), it) }
+        // Damaged: kept, or the next change would take its place. With a full storage, together with that change.
+        damaged = found.damaged
+        found.damaged?.let { saved -> runCatching { safe.save { it.keepAside(ASIDE, saved, System.currentTimeMillis()) } } }
+        val list = found.list
+        rescued = found.fromCopy && runCatching { write(list, prefs[activeKey]) }.isFailure
         _accounts.value = list
         _loaded.value = true
         // With the app lock on, the password can only be decrypted after unlocking; onUnlocked() continues.
         if (vault.enabled && !vault.isOpen) {
             isLocked = true
-            return@withLock
+            return
         }
         runCatching { sealAll() }
         activateSaved()
         _ready.value = true
     }
 
+    /** Waits until the saved accounts have been read. False: they can't be now. */
+    suspend fun loadedOrNot(): Boolean = combine(_loaded, safe.unreadable) { loaded, not -> if (loaded) true else if (not) false else null }.filterNotNull().first()
+
     private suspend fun activateSaved() {
-        val activeKeyValue = context.appDataStore.data.first()[activeKey]
+        val activeKeyValue = safe.data.first()[activeKey]
         val list = _accounts.value
         val acc = list.firstOrNull { it.key == activeKeyValue } ?: list.firstOrNull()
         if (acc != null) activate(acc) else none()
@@ -240,6 +265,10 @@ class SessionManager(
         save(_accounts.value.map { acc -> runCatching { acc.with(texts.again(acc.passwordEnc, seal)) }.getOrDefault(acc) })
     }
 
+    /** The saved accounts, also while the settings can't be read: for "Forgot PIN?", which has to know what there is. */
+    fun knownKeys(): List<String> =
+        _accounts.value.ifEmpty { last.find(null, mayKeep = true) { ApiJson.decodeFromString(ListSerializer(Account.serializer()), it) }.list }.map { it.key }
+
     /** The app lock was turned on: seal every saved password with its key too. */
     suspend fun sealPasswords() = mutex.withLock { sealAll() }
 
@@ -256,17 +285,19 @@ class SessionManager(
     /** The same accounts with their passwords saved another way. */
     private suspend fun save(list: List<Account>) {
         if (list == _accounts.value) return
-        persist(list, context.appDataStore.data.first()[activeKey])
+        persist(list, safe.data.first()[activeKey])
         _active.value?.let { s -> list.firstOrNull { it.key == s.account.key }?.let { _active.value = s.copy(account = it) } }
     }
 
-    /** "Forgot PIN?": the passwords can't be decrypted any more, so forget every account. */
-    suspend fun forgetAllAccounts() = mutex.withLock {
+    /** "Forgot PIN?": the passwords can't be decrypted any more, so forget every account. [wipe] throws when that isn't possible. */
+    suspend fun forgetAllAccounts(wipe: suspend () -> Unit) = mutex.withLock {
+        last.change(null) { wipe(); false }
+        rescued = false
         none()
-        persist(emptyList(), null)
         damaged = null
-        context.savePrefs { prefs -> prefs.asMap().keys.filter { it.name.startsWith(ASIDE) }.forEach { prefs.remove(it) } }
+        _accounts.value = emptyList()
         isLocked = false
+        _loaded.value = true
         _ready.value = true
     }
 
@@ -339,7 +370,7 @@ class SessionManager(
     suspend fun signInLocal(): Account = mutex.withLock {
         val lib = com.vknxworks.navictrl.data.local.LocalServer
         _accounts.value.firstOrNull { it.isLocal }?.let { existing ->
-            context.savePrefs { it[activeKey] = existing.key }
+            safe.save { it[activeKey] = existing.key }
             activate(existing)
             return@withLock existing
         }
@@ -370,14 +401,14 @@ class SessionManager(
 
     suspend fun switchTo(key: String) = mutex.withLock {
         val acc = _accounts.value.firstOrNull { it.key == key } ?: return@withLock
-        context.savePrefs { it[activeKey] = key }
+        safe.save { it[activeKey] = key }
         activate(acc)
     }
 
     suspend fun signOut(key: String) = mutex.withLock {
         val remaining = _accounts.value.filterNot { it.key == key }
         val nextActive = if (_active.value?.account?.key == key) remaining.firstOrNull() else _active.value?.account
-        persist(remaining, nextActive?.key)
+        persist(remaining, nextActive?.key, signedOut = true)
         if (nextActive != null) activate(nextActive) else none()
     }
 
@@ -415,15 +446,33 @@ class SessionManager(
         if (shut?.busy == true) askAgain()
     }
 
-    private suspend fun persist(list: List<Account>, activeKeyValue: String?) {
-        // Saved first: when that fails, everything stays as it was.
-        context.savePrefs { prefs ->
-            damaged?.let { prefs.keepAside(ASIDE, it, System.currentTimeMillis()) }
-            prefs[accountsKey] = ApiJson.encodeToString(ListSerializer(Account.serializer()), list)
+    /** [signedOut]: you signed out yourself. With the last one what was set aside goes too: no other sign-in can be in it any more. */
+    private suspend fun persist(list: List<Account>, activeKeyValue: String?, signedOut: Boolean = false) {
+        // Not cut off halfway when the screen that asked for it is closed.
+        withContext(NonCancellable) {
+            val none = signedOut && list.isEmpty()
+            if (none) withContext(Dispatchers.IO) { settings.dropAsides() }
+            // Saved before the copy goes, or a stop in between would lose it.
+            if (rescued) write(_accounts.value, activeKeyValue)
+            rescued = false
+            last.change(encode(list)) { write(list, activeKeyValue, dropAsides = none) }
+            damaged = null
+            _accounts.value = list
+        }
+    }
+
+    private fun encode(list: List<Account>) = ApiJson.encodeToString(ListSerializer(Account.serializer()), list)
+
+    /** Into the settings only. When that fails, everything stays as it was. True: there may be a copy, see [LastList.find]. */
+    private suspend fun write(list: List<Account>, activeKeyValue: String?, dropAsides: Boolean = false): Boolean {
+        var mayKeep = false
+        safe.save { prefs ->
+            if (dropAsides) prefs.dropAsides(ASIDE) else damaged?.let { prefs.keepAside(ASIDE, it, System.currentTimeMillis()) }
+            prefs[accountsKey] = encode(list)
+            mayKeep = mayKeep(prefs)
             if (activeKeyValue != null) prefs[activeKey] = activeKeyValue else prefs.remove(activeKey)
         }
-        damaged = null
-        _accounts.value = list
+        return mayKeep
     }
 
     private companion object {
@@ -436,4 +485,8 @@ class SessionManager(
 /** Keeps a list that can't be read under a name of its own. Once: it is found again at every start until another list is saved. */
 internal fun androidx.datastore.preferences.core.MutablePreferences.keepAside(name: String, saved: String, now: Long) {
     if (asMap().none { (key, text) -> key.name.startsWith(name) && text == saved }) this[stringPreferencesKey(name + now)] = saved
+}
+
+internal fun androidx.datastore.preferences.core.MutablePreferences.dropAsides(name: String) {
+    asMap().keys.filter { it.name.startsWith(name) }.forEach { remove(it) }
 }

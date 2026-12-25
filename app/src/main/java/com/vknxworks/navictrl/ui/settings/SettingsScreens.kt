@@ -399,7 +399,7 @@ fun AccountsScreen() {
         ) {
             removing = null
             if (key == active?.account?.key) c.music.reset()
-            c.appScope.launch { c.signOut(key) }
+            c.runTask { c.signOut(key) }
         }
     }
 }

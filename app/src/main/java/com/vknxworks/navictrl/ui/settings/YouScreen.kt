@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.settings
 
+import com.vknxworks.navictrl.ui.components.runTask
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import android.content.Intent
 import android.net.Uri
@@ -269,7 +270,7 @@ fun YouScreen() {
         ) {
             confirmSignOut = false
             c.music.reset()
-            c.appScope.launch { c.signOut(acc.key) }
+            c.runTask { c.signOut(acc.key) }
         }
     }
 }

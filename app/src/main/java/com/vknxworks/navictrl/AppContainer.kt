@@ -3,13 +3,11 @@ package com.vknxworks.navictrl
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import coil3.SingletonImageLoader
 import com.vknxworks.navictrl.data.api.SubsonicClient
-import com.vknxworks.navictrl.data.appDataStore
 import com.vknxworks.navictrl.data.auth.SessionManager
 import com.vknxworks.navictrl.data.crypto.DataKeyStore
 import com.vknxworks.navictrl.data.crypto.KeystoreWrapper
@@ -99,10 +97,14 @@ class AppContainer(val context: Context) {
     /** The app lock's PIN, fingerprint key and the key that seals the saved passwords while locked. */
     val vault = LockVault(context, "navictrl")
 
-    /** Read once, synchronously, so the app never shows unlocked for a moment at start. */
-    val lockAtStart: Boolean = vault.enabled || runBlocking { runCatching { settings.stored.first().appLock }.getOrDefault(false) }
+    /**
+     * Whether there is still a lock from before the PIN. While the settings can't be read that isn't known, and nothing is
+     * shown until it is ([SettingsRepository.stored]). Read once, synchronously, so the app never shows unlocked for a
+     * moment at start.
+     */
+    val lockAtStart: Boolean = vault.enabled || runBlocking { runCatching { settings.current().appLock }.getOrDefault(false) }
 
-    val sessions = SessionManager(context, http, vault, appScope)
+    val sessions = SessionManager(context, settings, http, vault, appScope)
     val stars = StarStore(context, sessions, appScope)
     val ratings = com.vknxworks.navictrl.data.library.RatingStore(context, sessions, appScope)
     val downloads = DownloadRepository(context, appScope, sessions, settings, http, dataKeys)
@@ -156,7 +158,7 @@ class AppContainer(val context: Context) {
      * the main thread) waits for the same instance, and never sees a half-made cache or makes a second one.
      */
     val playbackCache: SimpleCache? by lazy {
-        val mb = runBlocking { context.appDataStore.data.first()[intPreferencesKey("cache_mb")] } ?: 1024
+        val mb = runBlocking { settings.current().cacheMb }
         if (mb <= 0) null
         else SimpleCache(File(context.cacheDir, "media"), LeastRecentlyUsedCacheEvictor(mb * 1024L * 1024L), StandaloneDatabaseProvider(context))
     }
@@ -218,14 +220,15 @@ class AppContainer(val context: Context) {
 
     /**
      * "Forgot PIN?": the sealed passwords can't be read any more, so forget every account, and the
-     * downloads, playback cache, saved queues and artwork kept for them.
+     * downloads, playback cache, saved queues and artwork kept for them. Throws, with the lock still on, when the accounts
+     * can't be removed now.
      */
     suspend fun forgetEverything() {
         if (MusicService.running) runCatching { music.reset() }
-        val keys = sessions.accounts.value.map { it.key }
+        val keys = sessions.knownKeys()
         downloads.deleteEverything()
         runCatching { lyrics.forgetEverything() }
-        sessions.forgetAllAccounts()
+        sessions.forgetAllAccounts(settings::wipe)
         withContext(Dispatchers.IO) {
             runCatching { playbackCache?.let { cache -> cache.keys.toList().forEach(cache::removeResource) } }
             keys.forEach { key -> runCatching { MusicController.forgetSavedQueue(context, key, dataKeys) } }
@@ -237,7 +240,6 @@ class AppContainer(val context: Context) {
             }
         }
         AppLock.markUnlocked()
-        settings.update { it.copy(appLock = false) }
         vault.disable()
     }
 
