@@ -204,7 +204,8 @@ private fun GroupRowContent(
     titleColor: Color,
     showChevron: Boolean,
     modifier: Modifier,
-    subtitleMaxLines: Int = 3,
+    // A row can show an address or a name from the server; only the app's own text has no limit.
+    subtitleMaxLines: Int = 12,
     trailing: (@Composable () -> Unit)?,
 ) {
     Row(
