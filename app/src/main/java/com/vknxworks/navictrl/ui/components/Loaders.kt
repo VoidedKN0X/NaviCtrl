@@ -1,13 +1,18 @@
 package com.vknxworks.navictrl.ui.components
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vknxworks.navictrl.ui.nav.AddAccountRoute
+import com.vknxworks.navictrl.ui.nav.LocalNavigator
+import com.vknxworks.navictrl.container
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,8 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -196,7 +199,25 @@ fun LoadingView(modifier: Modifier = Modifier) {
 
 @Composable
 fun ErrorView(message: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
-    MessageView(Icons.Outlined.ErrorOutline, stringResource(R.string.couldn_t_load_this), message, modifier, actionLabel = onRetry?.let { stringResource(R.string.retry) }, onAction = onRetry)
+    val c = LocalContext.current.container
+    val nav = LocalNavigator.current
+    // Signed in again meanwhile: the page asks by itself.
+    val signedIn by c.sessions.signedIn.collectAsStateWithLifecycle()
+    var seen by rememberSaveable { mutableIntStateOf(signedIn) }
+    LaunchedEffect(signedIn) {
+        if (seen != signedIn) {
+            seen = signedIn
+            onRetry?.invoke()
+        }
+    }
+    val refused = message == stringResource(R.string.wrong_username_or_password) || message == stringResource(R.string.the_server_refused_the_sign_in)
+    MessageView(
+        Icons.Outlined.ErrorOutline, stringResource(R.string.couldn_t_load_this), message, modifier,
+        actionLabel = onRetry?.let { stringResource(R.string.retry) },
+        onAction = onRetry?.let { retry -> { c.sessions.tryAgain(); retry() } },
+        secondLabel = if (refused) stringResource(R.string.signin_shut_again) else null,
+        onSecond = { nav.navigate(AddAccountRoute(again = true)) },
+    )
 }
 
 @Composable
@@ -207,6 +228,8 @@ fun MessageView(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    secondLabel: String? = null,
+    onSecond: () -> Unit = {},
 ) {
     // Clear of the floating bottom bar, and scrolling when large text or a short window doesn't fit it all.
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().padding(bottom = LocalBottomClearance.current)) {
@@ -236,6 +259,7 @@ fun MessageView(
             if (actionLabel != null && onAction != null) {
                 CtrlButton(actionLabel, onClick = onAction, secondary = true, height = 48.dp)
             }
+            if (secondLabel != null) CtrlButton(secondLabel, onClick = onSecond, secondary = true, height = 48.dp)
         }
     }
     }

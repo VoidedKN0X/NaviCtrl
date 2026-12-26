@@ -379,9 +379,14 @@ private fun AppNavHost(navController: NavHostController) {
         composable<StationsRoute> { com.vknxworks.navictrl.ui.playlists.StationsScreen() }
         composable<SharesRoute> { com.vknxworks.navictrl.ui.settings.SharesScreen() }
         composable<AccountsRoute> { AccountsScreen() }
-        composable<AddAccountRoute> {
+        composable<AddAccountRoute> { entry ->
             val navigator = LocalNavigator.current
-            SignInScreen(onDone = { navController.popBackStack(SongsRoute, false) }, onCancel = navigator::back)
+            val c = LocalContext.current.container
+            val now = if (entry.toRoute<AddAccountRoute>().again) c.sessions.active.value?.account?.takeIf { !it.isLocal } else null
+            SignInScreen(
+                onDone = { if (now != null) navigator.back() else navController.popBackStack(SongsRoute, false) },
+                onCancel = navigator::back, server = now?.serverUrl.orEmpty(), user = now?.username.orEmpty(),
+            )
         }
     }
 }

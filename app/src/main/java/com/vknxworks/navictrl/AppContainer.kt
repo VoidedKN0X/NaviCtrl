@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl
 
+import com.vknxworks.navictrl.data.api.SignIns
 import kotlinx.coroutines.NonCancellable
 import android.content.Context
 import android.net.ConnectivityManager
@@ -66,6 +67,11 @@ class AppContainer(val context: Context) {
 
     val http: OkHttpClient = OkHttpClient.Builder()
         .addInterceptor(localServer)
+        .addInterceptor { chain ->
+            sessions.goFirst(chain.request().url)
+            if (sessions.refused(chain.request().url)) throw java.io.IOException(str(R.string.the_server_refused_the_sign_in))
+            chain.proceed(chain.request())
+        }
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
@@ -106,7 +112,15 @@ class AppContainer(val context: Context) {
      */
     val lockAtStart: Boolean = vault.enabled || runBlocking { runCatching { settings.current().appLock }.getOrDefault(false) }
 
-    val sessions = SessionManager(context, settings, http, vault, appScope)
+    private val refusals by lazy { context.getSharedPreferences(SignIns.PREFS, Context.MODE_PRIVATE) }
+
+    val sessions: SessionManager = SessionManager(
+        context, settings, http, vault, appScope,
+        SignIns(
+            load = { refusals.getStringSet(SignIns.KEY, null).orEmpty() },
+            save = { refusals.edit().putStringSet(SignIns.KEY, it).apply() },
+        ),
+    )
     val stars = StarStore(context, sessions, appScope)
     val ratings = com.vknxworks.navictrl.data.library.RatingStore(context, sessions, appScope)
     val downloads = DownloadRepository(context, appScope, sessions, settings, http, dataKeys)
@@ -210,19 +224,15 @@ class AppContainer(val context: Context) {
      * Turns the app lock off (after the PIN was confirmed): passwords go back to Keystore-only encryption. Throws, with the
      * lock still on, when they can't now.
      */
-    suspend fun disableLock() {
-        try {
-            sessions.unsealPasswords()
-            settings.update { it.copy(appLock = false) }
-            vault.disable()
-        } catch (e: Exception) {
-            // Still on: sealed again at once. What can't be saved now either is sealed at the next unlock.
-            withContext(NonCancellable) {
-                runCatching { settings.update { it.copy(appLock = true) } }
-                runCatching { sessions.sealPasswords() }
-            }
-            throw e
+    suspend fun disableLock() = vault.turnOff({
+        // Still on: sealed again at once. What can't be saved now either is sealed at the next unlock.
+        withContext(NonCancellable) {
+            runCatching { settings.update { it.copy(appLock = true) } }
+            runCatching { sessions.sealPasswords() }
         }
+    }) {
+        sessions.unsealPasswords()
+        settings.update { it.copy(appLock = false) }
     }
 
     /**

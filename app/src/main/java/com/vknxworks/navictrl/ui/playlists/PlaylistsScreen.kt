@@ -108,7 +108,7 @@ fun PlaylistsScreen() {
             }
             PullToRefreshBox(
                 isRefreshing = pulled && loader.refreshing,
-                onRefresh = { pulled = true; loader.reload(silent = true) },
+                onRefresh = { pulled = true; c.sessions.tryAgain(); loader.reload(silent = true) },
                 modifier = Modifier.fillMaxSize(),
             ) {
                 val topList = androidx.compose.foundation.lazy.rememberLazyListState()

@@ -11,7 +11,6 @@ import com.vknxworks.navictrl.ui.components.topDivider
 import com.vknxworks.navictrl.ui.theme.CtrlColors
 import com.vknxworks.navictrl.ui.theme.CtrlShapes
 import com.vknxworks.navictrl.ui.theme.CtrlType
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Layers
@@ -25,7 +24,6 @@ import com.vknxworks.navictrl.data.lock.LockVault
 import com.vknxworks.navictrl.data.settings.LockTimeout
 import com.vknxworks.navictrl.ui.lock.AppLock
 import com.vknxworks.navictrl.ui.lock.PinRequest
-import com.vknxworks.navictrl.ui.lock.findActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,7 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import com.vknxworks.navictrl.ui.components.openNotificationSettings
@@ -49,7 +46,6 @@ import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Delete
@@ -103,7 +99,6 @@ import com.vknxworks.navictrl.ui.components.formatBytes
 import com.vknxworks.navictrl.ui.nav.AddAccountRoute
 import com.vknxworks.navictrl.ui.nav.LocalNavigator
 import com.vknxworks.navictrl.ui.theme.Gutter
-import kotlinx.coroutines.launch
 import androidx.compose.ui.res.pluralStringResource
 
 private val STREAM_QUALITY: List<Pair<Int, String>>
@@ -298,26 +293,7 @@ private fun PrivacyGroup(s: AppSettings, update: ((AppSettings) -> AppSettings) 
                 c.vault.biometricEnabled,
                 icon = Icons.Outlined.Fingerprint,
             ) { on ->
-                if (!on) {
-                    c.vault.disableBiometric()
-                } else if (bioAvailable) {
-                    val activity = context.findActivity()
-                    val cipher = c.vault.biometricEnrolCipher()
-                    if (activity == null || cipher == null) {
-                        Toast.makeText(context, context.getString(R.string.lock_fingerprint_setup_failed), Toast.LENGTH_SHORT).show()
-                    } else {
-                        AppLock.biometricPrompt(
-                            activity,
-                            context.getString(R.string.lock_fingerprint_enable_title),
-                            context.getString(R.string.lock_fingerprint_enable_subtitle),
-                            cipher,
-                        ) { unlocked ->
-                            if (!c.vault.finishBiometricEnrol(unlocked)) {
-                                Toast.makeText(context, context.getString(R.string.lock_fingerprint_setup_failed), Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                }
+                if (!on) c.vault.disableBiometric() else if (bioAvailable) AppLock.request = PinRequest.FINGERPRINT
             }
             GroupChoice(
                 stringResource(R.string.lock_again),
@@ -384,7 +360,7 @@ fun AccountsScreen() {
                 }
             }
             Group {
-                GroupRow(stringResource(R.string.add_a_server_or_account), icon = Icons.Filled.Add, showChevron = true, onClick = { nav.navigate(AddAccountRoute) })
+                GroupRow(stringResource(R.string.add_a_server_or_account), icon = Icons.Filled.Add, showChevron = true, onClick = { nav.navigate(AddAccountRoute()) })
             }
         }
     }

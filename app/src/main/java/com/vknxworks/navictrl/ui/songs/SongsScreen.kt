@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -31,7 +30,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -209,7 +207,7 @@ fun SongsScreen() {
             else -> key(pagerKey) {
                 val listState = rememberLazyListState()
                 com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.SongsRoute, listState)
-                PullToRefreshBox(isRefreshing = false, onRefresh = { refreshCount++ }, modifier = Modifier.fillMaxSize()) {
+                PullToRefreshBox(isRefreshing = false, onRefresh = { c.sessions.tryAgain(); refreshCount++ }, modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),

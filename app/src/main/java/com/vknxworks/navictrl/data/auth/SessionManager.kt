@@ -1,5 +1,7 @@
 package com.vknxworks.navictrl.data.auth
 
+import okhttp3.HttpUrl
+import com.vknxworks.navictrl.data.api.SignIns
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import android.content.Context
 import android.net.Uri
@@ -16,6 +18,7 @@ import com.vknxworks.navictrl.data.save
 import com.vknxworks.navictrl.data.settings.SettingsRepository
 import com.vknxworks.navictrl.data.lock.LockVault
 import com.vknxworks.navictrl.data.net.CleartextPolicy
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,6 +31,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -86,6 +90,7 @@ class SessionManager(
     private val http: OkHttpClient,
     private val vault: LockVault,
     private val scope: CoroutineScope,
+    private val signIns: SignIns,
 ) {
     private val safe = settings.safe
     private val accountsKey = stringPreferencesKey("accounts")
@@ -117,6 +122,40 @@ class SessionManager(
 
     /** The chosen account can't be opened, and so there is no session. What is saved stays as it is until you sign in again. */
     val shut: StateFlow<ShutSignIn?> = _shut.asStateFlow()
+
+    /** Goes up when you signed in: pages that couldn't load ask again. */
+    private val _signedIn = MutableStateFlow(0)
+    val signedIn: StateFlow<Int> = _signedIn.asStateFlow()
+
+    /** Retry was tapped or a page pulled down: a password the server refused may be sent once more. */
+    fun tryAgain() {
+        _active.value?.account?.let { signIns.tryAgain(it.signInId) }
+    }
+
+    /** The app was opened. */
+    fun newStart() = signIns.newStart()
+
+    /** Whether [url] would send a password the server refused: covers and songs carry the sign-in in their address. */
+    fun refused(url: HttpUrl): Boolean = clientFor(url)?.signIn?.waits == true
+
+    /** Before a cover or song: when nothing is known about the password, one small request goes first, not a page full of covers. */
+    fun goFirst(url: HttpUrl) {
+        val client = clientFor(url) ?: return
+        try {
+            runBlocking { client.goFirst() }
+        } catch (e: IOException) {
+            throw e
+        } catch (e: Exception) {
+            throw IOException(e)
+        }
+    }
+
+    private fun clientFor(url: HttpUrl): SubsonicClient? = _active.value?.client?.takeIf {
+        url.queryParameter("t") != null && it.isOwnServer(url.toString()) &&
+            url.pathSegments.let { p -> p.size > 1 && p[p.size - 2] == "rest" && p.last() in MEDIA }
+    }
+
+    private val Account.signInId get() = SubsonicClient.md5(key).take(12)
 
     /** Held while the saved accounts are read, changed or written, so no change gets lost. */
     private val mutex = Mutex()
@@ -357,8 +396,10 @@ class SessionManager(
         )
         mutex.withLock {
             persist(_accounts.value.filterNot { it.key == account.key } + account, account.key)
-            activate(account, client)
+            signIns.savedAnew(account.signInId)
+            activate(account, clientFor(account, password))
         }
+        _signedIn.value++
         return account
     }
 
@@ -408,6 +449,7 @@ class SessionManager(
         val remaining = _accounts.value.filterNot { it.key == key }
         val nextActive = if (_active.value?.account?.key == key) remaining.firstOrNull() else _active.value?.account
         persist(remaining, nextActive?.key, signedOut = true)
+        signIns.savedAnew(SubsonicClient.md5(key).take(12))
         if (nextActive != null) activate(nextActive) else none()
     }
 
@@ -426,7 +468,7 @@ class SessionManager(
     private fun clientFor(acc: Account, password: String): SubsonicClient {
         // Reconnects always use the saved address and scheme; never switch an https account to http.
         if (!acc.isLocal) CleartextPolicy.allowServer(acc.serverUrl)
-        return SubsonicClient(acc.serverUrl, acc.username, password, http)
+        return SubsonicClient(acc.serverUrl, acc.username, password, http, if (acc.isLocal) null else signIns.of(acc.signInId))
     }
 
     /** Opens [acc]; [shut] says so when that can't be done now. Call with [mutex] held. */
@@ -477,6 +519,7 @@ class SessionManager(
     private companion object {
         /** A list of accounts that couldn't be read is kept under this name and the time. */
         const val ASIDE = "accounts_unreadable_"
+        val MEDIA = setOf("getCoverArt", "stream", "download")
         val PAUSES = listOf(1_000L, 4_000L, 15_000L, 60_000L, 300_000L)
     }
 }

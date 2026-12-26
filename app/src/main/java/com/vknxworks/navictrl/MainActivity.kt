@@ -9,12 +9,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import android.view.WindowManager
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -46,6 +44,8 @@ class MainActivity : ComponentActivity() {
         // Recents shows a blank card until the settings are read (then "Hide in recent apps" decides).
         setRecentsScreenshotEnabled(false)
         val c = container
+        // The app was opened: a password the server refused may be sent once more.
+        if (savedInstanceState == null) c.sessions.newStart()
         setContent {
             val settings by c.settings.settings.collectAsStateWithLifecycle()
             // Light or dark follows the phone. Light bar icons in dark mode, dark icons in light mode.

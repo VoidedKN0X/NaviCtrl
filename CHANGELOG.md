@@ -4,6 +4,16 @@ What changed in each NaviCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.22.4 (2026-12-26)
+
+Not checked on a phone yet.
+
+### Fixed
+- **A password that the server refused isn't sent again by itself.** NaviCtrl's pages, covers and downloads kept sending it, and many servers block you after a few tries. Now NaviCtrl stops, says why, and shows "Sign in again" and "Retry". Retry, pulling a list down and opening the app each ask once more. A sign-in page of a proxy or VPN in between doesn't count as the server's answer, so after that everything goes on by itself.
+- **A sign-in can't stay locked when you turn the app lock off.** Each saved sign-in was read twice; if the phone's secure storage failed just at the second reading, it stayed encrypted with the lock that was going, and NaviCtrl would have asked you to sign in again. Found by reading the code, not seen on a phone.
+- **Turning on fingerprint unlock asks for your app PIN first.** Before, somebody who got hold of the unlocked phone and could add a fingerprint to it could keep a way into NaviCtrl.
+- **The PIN page fits a phone on its side**, with the digits next to the dots. The keys no longer lose their background after a wrong PIN, and a long message that goes away doesn't move them. While a PIN is being saved the page says so, and Cancel and Back wait for it.
+
 ## v0.22.3 (2026-12-25)
 
 Checked before this release was published, on a Samsung Galaxy S9 with a made-up Navidrome server. With a server that takes a change and then closes the connection without an answer, one tap on "Remove from this playlist" in 0.22.2 reached the server five times and removed five songs; in this version once, one song was removed, and NaviCtrl said that it isn't known whether it was done. A build like the released one, updated from 0.22.2 with the app lock on: the PIN and the sign-in were kept, also after a restart, a wrong PIN was refused, and the lock turned off and on again. A test build with a made-up confirmation instead of the phone's screen lock: with a damaged lock file the PIN still worked; with damaged settings NaviCtrl said so, Try again brought everything back once the file could be read, and Start over brought the account back from its copy; a damaged list of accounts came back from its copy too, with the sign-in; "Forgot PIN?" removed the account, its sign-in and the lock. Not tried on a phone: turning the lock off or saving settings with full storage, both copies of the lock file damaged, "Forgot PIN?" with downloads or something that can't be deleted, and the fingerprint with this version.

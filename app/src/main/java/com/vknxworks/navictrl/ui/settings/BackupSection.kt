@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import com.vknxworks.navictrl.BuildConfig
 import com.vknxworks.navictrl.R
 import com.vknxworks.navictrl.container
+import com.vknxworks.navictrl.data.ChosenFile
 import com.vknxworks.navictrl.data.settings.BackupFormatException
 import com.vknxworks.navictrl.data.settings.SettingsBackup
 import com.vknxworks.navictrl.data.settings.SettingsBackups
@@ -48,6 +49,11 @@ fun BackupGroup() {
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
+        if (c.settings.safe.unreadable.value) {
+            Toast.makeText(context, R.string.settings_unreadable, Toast.LENGTH_LONG).show()
+            scope.launch(Dispatchers.IO) { ChosenFile.deleteIfEmpty(context.contentResolver, uri) }
+            return@rememberLauncherForActivityResult
+        }
         scope.launch {
             val ok = runCatching {
                 val text = SettingsBackups.export(c.settings.stored.first(), BuildConfig.VERSION_NAME, OffsetDateTime.now().toString())
@@ -55,6 +61,7 @@ fun BackupGroup() {
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } ?: throw IOException("no stream")
                 }
             }.isSuccess
+            if (!ok) withContext(Dispatchers.IO) { ChosenFile.deleteIfEmpty(context.contentResolver, uri) }
             Toast.makeText(context, if (ok) R.string.backup_saved else R.string.backup_save_failed, Toast.LENGTH_LONG).show()
         }
     }

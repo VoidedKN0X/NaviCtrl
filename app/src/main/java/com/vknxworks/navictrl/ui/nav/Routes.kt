@@ -18,7 +18,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object DownloadsRoute
 @Serializable data object SettingsRoute
 @Serializable data object AccountsRoute
-@Serializable data object AddAccountRoute
+/** [again]: for the account you use now, whose password the server refused. */
+@Serializable data class AddAccountRoute(val again: Boolean = false)
 @Serializable data object EqualizerRoute
 @Serializable data object SharesRoute
 @Serializable data object StationsRoute
