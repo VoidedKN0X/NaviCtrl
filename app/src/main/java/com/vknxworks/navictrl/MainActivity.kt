@@ -28,6 +28,12 @@ import com.vknxworks.navictrl.ui.lock.lockLocked
 import com.vknxworks.navictrl.ui.nav.AppRoot
 import com.vknxworks.navictrl.ui.theme.NaviCtrlTheme
 
+/**
+ * Whether this process has shown the app before. Opened from the recent apps after Android ended it, the app comes back
+ * with its saved state: that is opening it too, turning the phone isn't.
+ */
+private var openedBefore = false
+
 class MainActivity : ComponentActivity() {
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -45,7 +51,8 @@ class MainActivity : ComponentActivity() {
         setRecentsScreenshotEnabled(false)
         val c = container
         // The app was opened: a password the server refused may be sent once more.
-        if (savedInstanceState == null) c.sessions.newStart()
+        if (savedInstanceState == null || !openedBefore) c.sessions.newStart()
+        openedBefore = true
         setContent {
             val settings by c.settings.settings.collectAsStateWithLifecycle()
             // Light or dark follows the phone. Light bar icons in dark mode, dark icons in light mode.
