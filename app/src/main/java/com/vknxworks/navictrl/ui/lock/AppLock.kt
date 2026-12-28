@@ -750,7 +750,7 @@ private fun PinLockScreen() {
             containerColor = CtrlColors.Surface,
             modifier = Modifier.border(1.dp, CtrlColors.Outline, CtrlShapes.Hero),
             title = { Text(stringResource(R.string.lock_forgot_title), style = MaterialTheme.typography.titleLarge) },
-            text = { Text(stringResource(R.string.lock_forgot_body), color = CtrlColors.Muted) },
+            text = { Text(stringResource(R.string.lock_forgot_body), Modifier.verticalScroll(rememberScrollState()), color = CtrlColors.Muted) },
             confirmButton = {
                 TextButton(
                     onClick = {

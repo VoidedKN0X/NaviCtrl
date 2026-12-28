@@ -3,6 +3,8 @@ package com.vknxworks.navictrl.music
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +45,7 @@ fun RemoteQueueDialog() {
         onDismissRequest = { music.declineRemote() },
         title = { Text(stringResource(R.string.queue_sync_offer_title), style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     listOfNotNull(o.current.title, o.current.artist?.takeIf { it.isNotBlank() }).joinToString(" — "),
                     style = MaterialTheme.typography.bodyLarge,
