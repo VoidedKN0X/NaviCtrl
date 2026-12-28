@@ -3,6 +3,8 @@ package com.vknxworks.navictrl.ui.components
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -459,7 +461,7 @@ fun ConfirmDialog(title: String, body: String, confirm: String, onDismiss: () ->
     com.vknxworks.navictrl.ui.lock.ShieldScreen(sensitiveData = false)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        title = titleWithRoom({ Text(title, style = MaterialTheme.typography.titleLarge) }, true),
         text = { Text(body, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = CtrlColors.Error) } },
         dismissButton = { TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = CtrlColors.Muted)) { Text(stringResource(R.string.cancel)) } },
@@ -467,4 +469,12 @@ fun ConfirmDialog(title: String, body: String, confirm: String, onDismiss: () ->
         containerColor = CtrlColors.Surface,
         modifier = Modifier.ctrlDialogBorder(),
     )
+}
+
+/** A title takes at most a quarter of the window, and scrolls beyond that: with the largest text and the phone on its side it left no room for the text below. */
+@Composable
+private fun titleWithRoom(title: @Composable () -> Unit, hasText: Boolean): @Composable () -> Unit {
+    if (!hasText) return title
+    val most = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height / 4).toDp() }
+    return { Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) { title() } }
 }
