@@ -1,8 +1,12 @@
 package com.vknxworks.navictrl.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -459,22 +463,44 @@ fun TextInputDialog(
 fun ConfirmDialog(title: String, body: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     // A confirmation of something that can't be undone: no other app's floating window over it.
     com.vknxworks.navictrl.ui.lock.ShieldScreen(sensitiveData = false)
-    AlertDialog(
+    CtrlAlertDialog(
         onDismissRequest = onDismiss,
-        title = titleWithRoom({ Text(title, style = MaterialTheme.typography.titleLarge) }, true),
+        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = { Text(body, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = CtrlColors.Error) } },
         dismissButton = { TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = CtrlColors.Muted)) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** The window of every question. */
+@Composable
+fun CtrlAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: @Composable () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+) {
+    // In a low window (a phone on its side) icon, title and text scroll together: with large text the title alone left no room for the text.
+    val low = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = confirmButton,
+        dismissButton = dismissButton,
+        title = title.takeUnless { low },
+        text = if (low) ({ AllScrolls(null, title, text) }) else text,
         shape = CtrlShapes.Hero,
         containerColor = CtrlColors.Surface,
         modifier = Modifier.ctrlDialogBorder(),
     )
 }
 
-/** A title takes at most a quarter of the window, and scrolls beyond that: with the largest text and the phone on its side it left no room for the text below. */
 @Composable
-private fun titleWithRoom(title: @Composable () -> Unit, hasText: Boolean): @Composable () -> Unit {
-    if (!hasText) return title
-    val most = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height / 4).toDp() }
-    return { Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) { title() } }
+private fun AllScrolls(icon: (@Composable () -> Unit)?, title: (@Composable () -> Unit)?, text: (@Composable () -> Unit)?) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = if (icon != null) Alignment.CenterHorizontally else Alignment.Start) {
+        icon?.let { CompositionLocalProvider(LocalContentColor provides CtrlColors.AccentText, it) }
+        title?.let { CompositionLocalProvider(LocalContentColor provides CtrlColors.Text) { ProvideTextStyle(MaterialTheme.typography.headlineSmall, it) } }
+        // The text can hold a part that scrolls by itself. That needs a limit, and this one is never reached.
+        Box(Modifier.heightIn(max = 4000.dp)) { text?.invoke() }
+    }
 }

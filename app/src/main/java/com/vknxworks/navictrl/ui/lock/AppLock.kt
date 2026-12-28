@@ -2,6 +2,7 @@ package com.vknxworks.navictrl.ui.lock
 
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
+import com.vknxworks.navictrl.ui.components.CtrlAlertDialog
 import com.vknxworks.navictrl.ui.components.runTask
 import com.vknxworks.navictrl.ui.components.ConfirmDialog
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,14 +50,12 @@ import androidx.compose.ui.unit.sp
 import com.vknxworks.navictrl.ui.components.CtrlButton
 import com.vknxworks.navictrl.ui.components.CtrlLabel
 import com.vknxworks.navictrl.ui.theme.CtrlColors
-import com.vknxworks.navictrl.ui.theme.CtrlShapes
 import com.vknxworks.navictrl.ui.theme.CtrlType
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -744,11 +743,8 @@ private fun PinLockScreen() {
         }
     }
     if (forgetting) {
-        AlertDialog(
+        CtrlAlertDialog(
             onDismissRequest = { forgetting = false },
-            shape = CtrlShapes.Hero,
-            containerColor = CtrlColors.Surface,
-            modifier = Modifier.border(1.dp, CtrlColors.Outline, CtrlShapes.Hero),
             title = { Text(stringResource(R.string.lock_forgot_title), style = MaterialTheme.typography.titleLarge) },
             text = { Text(stringResource(R.string.lock_forgot_body), Modifier.verticalScroll(rememberScrollState()), color = CtrlColors.Muted) },
             confirmButton = {

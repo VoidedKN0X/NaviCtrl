@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,11 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.navictrl.R
 import com.vknxworks.navictrl.container
-import com.vknxworks.navictrl.ui.components.ctrlDialogBorder
 import com.vknxworks.navictrl.ui.components.formatClock
+import com.vknxworks.navictrl.ui.components.CtrlAlertDialog
 import com.vknxworks.navictrl.ui.components.isoToEpochMs
 import com.vknxworks.navictrl.ui.theme.CtrlColors
-import com.vknxworks.navictrl.ui.theme.CtrlShapes
 import com.vknxworks.navictrl.ui.theme.CtrlType
 import java.time.Instant
 import java.time.ZoneId
@@ -41,7 +39,7 @@ fun RemoteQueueDialog() {
     val whenText = isoToEpochMs(q.changed)?.let {
         DateTimeFormatter.ofPattern("d MMM, HH:mm").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(it))
     }
-    AlertDialog(
+    CtrlAlertDialog(
         onDismissRequest = { music.declineRemote() },
         title = { Text(stringResource(R.string.queue_sync_offer_title), style = MaterialTheme.typography.titleLarge) },
         text = {
@@ -77,8 +75,5 @@ fun RemoteQueueDialog() {
                 Text(stringResource(R.string.queue_sync_keep))
             }
         },
-        shape = CtrlShapes.Hero,
-        containerColor = CtrlColors.Surface,
-        modifier = Modifier.ctrlDialogBorder(),
     )
 }
