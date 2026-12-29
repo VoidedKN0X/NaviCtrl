@@ -6,7 +6,13 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.22.4 (2026-12-29)
 
-Not checked on a phone yet.
+Checked before this release was published, with a made-up Navidrome server, without a crash of NaviCtrl.
+
+On a Samsung Galaxy S9, with test builds shrunk like the released one: the update from 0.22.3 with the app lock on, where the PIN and the sign-in were kept, also after a restart; a wrong PIN, the PIN page on its side, Cancel and Back while the lock is saved, and the lock off and on again. With a password the server refuses: one request, then none while songs wait to be downloaded or one is playing, also without a connection. "Retry" and the right password brought everything back, though a waiting song can take a while to start again. Songs already on the phone and internet radio kept playing. A sign-in page in between wasn't taken for the server's answer. The menu of a song and of an album and the list of playlists over a turn, and songs loaded after "Retry" or after pulling the list down when coming back from another tab: 0.22.3 shows both faults, this version doesn't.
+
+On an Android emulator, with a test build that isn't shrunk and has a stand-in for the finger: turning on the fingerprint, only after the PIN; a setting that couldn't be saved; the pages in English, German, French and Dutch, light and dark, also with the largest text; settings that can't be read, with "Try again" and "Start over"; and long questions in German and French with the largest text and the phone on its side, readable to the end by scrolling, also the one about continuing from another device.
+
+**Not tried:** a real Navidrome server, a real fingerprint, and a phone that is really full.
 
 ### Fixed
 - **A password that the server refused isn't sent again by itself.** NaviCtrl's pages, covers and downloads kept sending it, and many servers block you after a few tries. Now NaviCtrl stops, says why, and shows "Sign in again" and "Retry". Retry, pulling a list down and opening the app each ask once more. A sign-in page of a proxy or VPN in between doesn't count as the server's answer, so after that NaviCtrl keeps asking as before; a page that already showed the error needs "Retry".
