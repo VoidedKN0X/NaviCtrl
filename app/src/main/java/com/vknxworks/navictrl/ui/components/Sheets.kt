@@ -1,6 +1,7 @@
 package com.vknxworks.navictrl.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.IconButton
@@ -486,8 +487,13 @@ fun CtrlAlertDialog(
     val low = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = confirmButton,
-        dismissButton = dismissButton,
+        confirmButton = {
+            // Under each other when they don't fit beside each other. Material's own row lets a button of two lines touch the next.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) {
+                dismissButton()
+                confirmButton()
+            }
+        },
         title = title.takeUnless { low },
         text = if (low) ({ AllScrolls(null, title, text) }) else text,
         shape = CtrlShapes.Hero,
