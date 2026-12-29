@@ -158,6 +158,7 @@ fun SongRow(
             Icon(Icons.Outlined.MoreVert, stringResource(R.string.more_for_x, song.title), Modifier.size(20.dp), tint = CtrlColors.Muted)
         }
     }
+    KeepRow(menu)
     if (menu) SongActionsSheet(song, onDismiss = { menu = false }, extra = extraActions)
 }
 
@@ -209,6 +210,7 @@ fun AlbumCard(album: Album, modifier: Modifier = Modifier, width: Dp? = null) {
             overflow = TextOverflow.Ellipsis,
         )
     }
+    KeepRow(menu)
     if (menu) AlbumActionsSheet(album, onDismiss = { menu = false })
 }
 
@@ -236,6 +238,7 @@ fun AlbumRow(album: Album) {
             )
         }
     }
+    KeepRow(menu)
     if (menu) AlbumActionsSheet(album, onDismiss = { menu = false })
 }
 

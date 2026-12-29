@@ -15,6 +15,7 @@ Not checked on a phone yet.
 - **The PIN page fits a phone on its side**, with the digits next to the dots. The keys no longer lose their background after a wrong PIN, and a long message that goes away doesn't move them. While a PIN is being saved the page says so, and Cancel and Back wait for it.
 - **The explanations in Settings are no longer cut off** after three lines.
 - A question whose words don't fit on the screen, with large text or the phone on its side, scrolls. The end of it was cut off. With the phone on its side its title scrolls along with the words.
+- The name you type for a new playlist, from the menu of a song or an album, stays when you turn the phone. The question closed when the row left the screen.
 
 ## v0.22.3 (2026-12-25)
 
