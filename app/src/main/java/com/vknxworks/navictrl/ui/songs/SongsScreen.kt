@@ -181,12 +181,16 @@ fun SongsScreen() {
     val scope = rememberCoroutineScope()
     var refreshCount by remember { mutableIntStateOf(0) }
     var sortSheet by remember { mutableStateOf(false) }
-    val pagerKey = "songs:${sort.name}:$asc:$refreshCount"
+    val stored = "songs:${sort.name}:$asc"
+    val pagerKey = "$stored:$refreshCount"
     val pager = remember(pagerKey) {
-        store.map.getOrPut(pagerKey) {
+        store.map.getOrPut(stored) {
             SongPager(store.viewModelScope) { start, count -> c.api.songsPage(start, count, sort, asc) }
         } as SongPager
     }
+
+    // The old lists go from the store, in every order: coming back to one showed it again, with the error it had then.
+    val refresh = { store.map.keys.removeAll { it.startsWith("songs:") }; refreshCount++ }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TabTitle(stringResource(R.string.songs)) {
@@ -201,13 +205,13 @@ fun SongsScreen() {
         val total = pager.total
         when {
             settings.downloadedOnly -> DownloadedSongs(sort, asc)
-            total < 0 && pager.error != null -> ErrorView(pager.error!!) { refreshCount++ }
+            total < 0 && pager.error != null -> ErrorView(pager.error!!) { refresh() }
             total < 0 -> LoadingView()
             total == 0 -> MessageView(Icons.Outlined.MusicNote, stringResource(R.string.no_songs_yet), stringResource(R.string.once_navidrome_has_scanned_your_music))
             else -> key(pagerKey) {
                 val listState = rememberLazyListState()
                 com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.SongsRoute, listState)
-                PullToRefreshBox(isRefreshing = false, onRefresh = { c.sessions.tryAgain(); refreshCount++ }, modifier = Modifier.fillMaxSize()) {
+                PullToRefreshBox(isRefreshing = false, onRefresh = { c.sessions.tryAgain(); refresh() }, modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
