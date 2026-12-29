@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.navictrl.AppContainer
 import com.vknxworks.navictrl.container
@@ -491,7 +492,9 @@ fun CtrlAlertDialog(
         text = if (low) ({ AllScrolls(null, title, text) }) else text,
         shape = CtrlShapes.Hero,
         containerColor = CtrlColors.Surface,
-        modifier = Modifier.ctrlDialogBorder(),
+        modifier = (if (low) Modifier.padding(horizontal = 16.dp) else Modifier).ctrlDialogBorder(),
+        // Wider on a low screen: more of the text is in sight, and a button's words stay together.
+        properties = DialogProperties(usePlatformDefaultWidth = !low),
     )
 }
 
