@@ -42,6 +42,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Share links**: make a public link to a song, album or playlist from its menu and send it with Android's share sheet; see, copy (marked as private, so it isn't shown in clipboard previews) and delete your links under your profile picture (needs `EnableSharing` on your Navidrome server)
 - **Scan for new music** on your server from the app (admin accounts)
 - **Several servers and accounts**; streaming quality for Wi-Fi and mobile data, and optionally **loading the whole next song ahead on mobile data** so music carries on where reception drops
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one after a wrong PIN. They are Android's own touch feedback, which has its setting in Android
 - **English, Dutch, French and German**, following your phone's language
 - **Export and import of settings** as a file (no accounts, passwords or lock settings in it)
 - **App lock** with its own PIN and optional fingerprint unlock; your server password stays encrypted while the app is locked, and music and downloads that are already running carry on
@@ -186,8 +187,6 @@ Or open the folder in Android Studio and press **Run** with your phone connected
 ## Support the project
 
 NaviCtrl is free and open source. If it's useful to you, tap **Support NaviCtrl** under **About** on the You page (tap your profile picture) to sponsor development on [GitHub Sponsors](https://github.com/sponsors/VoidedKN0X). Found a problem or have an idea? Tap **Report a bug** in the same section, or [open an issue](https://github.com/VoidedKN0X/NaviCtrl/issues/new/choose) and pick the bug report or feature request form. Starring the repo helps too.
-
-Found a security problem? Please don't open a public issue; see [SECURITY.md](SECURITY.md).
 
 ## The Ctrl series
 
