@@ -9,6 +9,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 Not checked on a phone yet.
 
 ### Fixed
+- A sign-in that is saved in the very moment the app lock is turned off is no longer locked with the key that is just going. Found by reading the code; it was never seen to happen.
 - With the phone on its side, the panels that come up from the bottom scroll to their last button: the sleep timer, a playlist's menu, a shared link, the order of the songs and the equalizer.
 - With the phone on its side, the search field and the head of your favourites scroll away with the list, so there's room for the songs. The search field stays above the keyboard.
 - With the phone on its side and the keyboard open, a question with a field to type in shows the field, and its buttons can be scrolled to.
