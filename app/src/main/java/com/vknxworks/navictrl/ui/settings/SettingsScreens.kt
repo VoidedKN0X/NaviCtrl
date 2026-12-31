@@ -1,5 +1,7 @@
 package com.vknxworks.navictrl.ui.settings
 
+import com.vknxworks.navictrl.ui.components.largeText
+import com.vknxworks.navictrl.ui.components.linesAt
 import com.vknxworks.navictrl.ui.components.runTask
 import com.vknxworks.navictrl.ui.theme.pulseBackground
 import com.vknxworks.navictrl.ui.theme.PulseAccent
@@ -146,7 +148,9 @@ fun SettingsScreen() {
                         Icons.Outlined.NotificationsOff,
                         iconTint = MaterialTheme.colorScheme.error,
                         onClick = { notifications.request() },
-                        trailing = { TextButton(onClick = { notifications.request() }, colors = ButtonDefaults.textButtonColors(contentColor = CtrlColors.AccentText)) { Text(stringResource(R.string.allow)) } },
+                        // The whole row does the same: with large text the button only took the room of the text.
+                        showChevron = largeText(),
+                        trailing = if (largeText()) null else ({ TextButton(onClick = { notifications.request() }, colors = ButtonDefaults.textButtonColors(contentColor = CtrlColors.AccentText)) { Text(stringResource(R.string.allow)) } }),
                     )
                 }
             }
@@ -452,7 +456,7 @@ fun DownloadsScreen() {
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(e.song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(e.song.title, style = MaterialTheme.typography.bodyLarge, maxLines = linesAt(1), overflow = TextOverflow.Ellipsis)
                             Text(
                                 when (e.status) {
                                     DownloadStatus.FAILED -> e.error ?: stringResource(R.string.failed)
@@ -461,7 +465,7 @@ fun DownloadsScreen() {
                                 },
                                 style = CtrlType.Mono,
                                 color = if (e.status == DownloadStatus.FAILED) CtrlColors.Error else CtrlColors.Muted,
-                                maxLines = 1,
+                                maxLines = linesAt(1),
                                 overflow = TextOverflow.Ellipsis,
                             )
                             if (e.status == DownloadStatus.RUNNING) CtrlProgressBar(e.progress, Modifier.padding(top = 6.dp), accent = true)

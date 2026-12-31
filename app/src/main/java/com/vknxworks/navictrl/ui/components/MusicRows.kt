@@ -120,7 +120,7 @@ fun SongRow(
                 song.title,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                 color = if (playing) CtrlColors.AccentText else CtrlColors.Text,
-                maxLines = 1,
+                maxLines = linesAt(1),
                 overflow = TextOverflow.Ellipsis,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -146,7 +146,7 @@ fun SongRow(
                     song.subtitle(showAlbum).ifBlank { stringResource(R.string.unknown_artist) },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = linesAt(1),
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -228,12 +228,12 @@ fun AlbumRow(album: Album) {
         Box(Modifier.size(56.dp).clip(CtrlShapes.Art)) { ArtImage(c.api.coverArtUrl(album.coverArt, 160), Modifier.fillMaxSize()) }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(album.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(album.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = linesAt(1), overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(album.artist, album.year?.toString(), countLabel(album.songCount, R.plurals.count_songs)).joinToString("  ·  "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = linesAt(1),
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -255,7 +255,7 @@ fun ArtistRow(artist: Artist) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(artist.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(artist.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = linesAt(1), overflow = TextOverflow.Ellipsis)
             if (artist.albumCount > 0) {
                 Text(countLabel(artist.albumCount, R.plurals.count_albums), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted)
             }

@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.playlists
 
+import com.vknxworks.navictrl.ui.components.linesAt
 import androidx.compose.material.icons.outlined.Radio
 import com.vknxworks.navictrl.ui.components.CtrlLabel
 import com.vknxworks.navictrl.ui.components.TopBarAction
@@ -157,7 +158,7 @@ private fun PlaylistRow(p: Playlist, onMore: () -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), maxLines = linesAt(1), overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(
                     countLabel(p.songCount, R.plurals.count_songs),
@@ -166,7 +167,7 @@ private fun PlaylistRow(p: Playlist, onMore: () -> Unit) {
                 ).joinToString("  ·  "),
                 style = com.vknxworks.navictrl.ui.theme.CtrlType.Mono,
                 color = com.vknxworks.navictrl.ui.theme.CtrlColors.Muted,
-                maxLines = 1,
+                maxLines = linesAt(1),
                 overflow = TextOverflow.Ellipsis,
             )
         }

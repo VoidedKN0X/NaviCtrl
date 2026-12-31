@@ -1,7 +1,10 @@
 package com.vknxworks.navictrl.ui.detail
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.vknxworks.navictrl.ui.components.CtrlChip
 import com.vknxworks.navictrl.ui.components.topDivider
+import com.vknxworks.navictrl.ui.components.lowWindow
 import com.vknxworks.navictrl.ui.theme.CtrlColors
 import androidx.compose.foundation.layout.height
 import android.widget.Toast
@@ -201,7 +204,7 @@ private fun PlaylistContent(p: Playlist, loader: Loader<Playlist>) {
 
     if (menu) {
         ModalBottomSheet(onDismissRequest = { menu = false }, containerColor = CtrlColors.Surface) {
-            Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
                 MenuRow(Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(R.string.play_next)) { menu = false; c.music.playNext(songs) }
                 MenuRow(Icons.AutoMirrored.Filled.QueueMusic, stringResource(R.string.add_to_queue)) { menu = false; c.music.enqueue(songs) }
                 if (c.canShare()) MenuRow(Icons.Outlined.Share, stringResource(R.string.share_link)) { menu = false; c.shareLink(context, listOf(p.id), p.name) }
@@ -261,11 +264,22 @@ fun FavouritesScreen() {
     // A main tab: big title, no back arrow, content scrolls under the floating bottom bar.
     run {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            TabTitle(stringResource(R.string.favourites))
-            LazyRow(contentPadding = PaddingValues(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(FavTab.entries) { t -> CtrlChip(stringResource(t.label), selected = t == tab, onClick = { tab = t }) }
+            // On a phone on its side it scrolls away with the list.
+            val head: @Composable () -> Unit = {
+                TabTitle(stringResource(R.string.favourites))
+                LazyRow(contentPadding = PaddingValues(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(FavTab.entries) { t -> CtrlChip(stringResource(t.label), selected = t == tab, onClick = { tab = t }) }
+                }
+                Spacer(Modifier.height(12.dp))
             }
-            Spacer(Modifier.height(12.dp))
+            val lists = loader.value
+            val shown = lists != null && when (tab) {
+                FavTab.SONGS -> lists.song.isNotEmpty()
+                FavTab.ALBUMS -> lists.album.isNotEmpty()
+                FavTab.ARTISTS -> lists.artist.isNotEmpty()
+            }
+            val inList = lowWindow() && shown
+            if (!inList) head()
             LoadContent(loader) { starred ->
                 val bottom = PaddingValues(bottom = 24.dp + LocalBottomClearance.current)
                 when (tab) {
@@ -273,6 +287,7 @@ fun FavouritesScreen() {
                         val topList = androidx.compose.foundation.lazy.rememberLazyListState()
                         com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.FavouritesRoute, topList)
                         LazyColumn(Modifier.fillMaxSize(), state = topList, contentPadding = bottom) {
+                            if (inList) item(key = "head") { Column { head() } }
                             item { PlayShuffleRow(onPlay = { c.music.play(starred.song) }, onShuffle = { c.music.shuffle(starred.song) }) }
                             itemsIndexed(starred.song, key = { _, s -> s.id }) { i, s -> SongRow(s, onClick = { c.music.play(starred.song, i) }) }
                         }
@@ -280,12 +295,18 @@ fun FavouritesScreen() {
                     FavTab.ALBUMS -> if (starred.album.isEmpty()) Empty(stringResource(R.string.favourite_albums_show_up_here)) else {
                         val topList = androidx.compose.foundation.lazy.rememberLazyListState()
                         com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.FavouritesRoute, topList)
-                        LazyColumn(Modifier.fillMaxSize(), state = topList, contentPadding = bottom) { items(starred.album, key = { it.id }) { AlbumRow(it) } }
+                        LazyColumn(Modifier.fillMaxSize(), state = topList, contentPadding = bottom) {
+                            if (inList) item(key = "head") { Column { head() } }
+                            items(starred.album, key = { it.id }) { AlbumRow(it) }
+                        }
                     }
                     FavTab.ARTISTS -> if (starred.artist.isEmpty()) Empty(stringResource(R.string.favourite_artists_show_up_here)) else {
                         val topList = androidx.compose.foundation.lazy.rememberLazyListState()
                         com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.FavouritesRoute, topList)
-                        LazyColumn(Modifier.fillMaxSize(), state = topList, contentPadding = bottom) { items(starred.artist, key = { it.id }) { ArtistRow(it) } }
+                        LazyColumn(Modifier.fillMaxSize(), state = topList, contentPadding = bottom) {
+                            if (inList) item(key = "head") { Column { head() } }
+                            items(starred.artist, key = { it.id }) { ArtistRow(it) }
+                        }
                     }
                 }
             }

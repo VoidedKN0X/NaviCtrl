@@ -1,5 +1,12 @@
 package com.vknxworks.navictrl.ui.components
 
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
+import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.filled.Star
@@ -422,7 +429,7 @@ private fun PlaylistPickRow(p: Playlist, onClick: () -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.name, style = MaterialTheme.typography.bodyLarge, maxLines = linesAt(1), overflow = TextOverflow.Ellipsis)
             Text(countLabel(p.songCount, R.plurals.count_songs), style = CtrlType.Mono, color = CtrlColors.Muted)
         }
     }
@@ -438,7 +445,7 @@ fun TextInputDialog(
     onConfirm: (String) -> Unit,
 ) {
     var text by remember { mutableStateOf(initial) }
-    AlertDialog(
+    CtrlAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = {
@@ -455,9 +462,6 @@ fun TextInputDialog(
             TextButton(onClick = { onConfirm(text.trim()) }, enabled = text.isNotBlank(), colors = ButtonDefaults.textButtonColors(contentColor = CtrlColors.AccentText)) { Text(confirm) }
         },
         dismissButton = { TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = CtrlColors.Muted)) { Text(stringResource(R.string.cancel)) } },
-        shape = CtrlShapes.Hero,
-        containerColor = CtrlColors.Surface,
-        modifier = Modifier.ctrlDialogBorder(),
     )
 }
 
@@ -488,6 +492,7 @@ fun CtrlAlertDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
+            KeyboardRoom()
             // Under each other when they don't fit beside each other. Material's own row lets a button of two lines touch the next.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) {
                 dismissButton()
@@ -502,6 +507,30 @@ fun CtrlAlertDialog(
         // Wider on a low screen: more of the text is in sight, and a button's words stay together.
         properties = DialogProperties(usePlatformDefaultWidth = !low),
     )
+}
+
+/**
+ * With the keyboard open, a question keeps to the room above it: Android only moved it up as far as the field, and the
+ * buttons stayed behind the keyboard. Android works out the place of a small window again only when it's asked to.
+ */
+@Composable
+private fun KeyboardRoom() {
+    val view = LocalView.current
+    val window = (view.parent as? DialogWindowProvider)?.window ?: return
+    @Suppress("DEPRECATION")
+    SideEffect { window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }
+    DisposableEffect(window) {
+        var open = false
+        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { v, insets ->
+            val now = insets.isVisible(WindowInsetsCompat.Type.ime())
+            if (now != open) {
+                open = now
+                v.post { if (v.isAttachedToWindow) window.attributes = window.attributes }
+            }
+            ViewCompat.onApplyWindowInsets(v, insets)
+        }
+        onDispose { ViewCompat.setOnApplyWindowInsetsListener(window.decorView, null) }
+    }
 }
 
 @Composable

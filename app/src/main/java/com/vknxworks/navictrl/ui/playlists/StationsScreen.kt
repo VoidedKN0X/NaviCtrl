@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.playlists
 
+import com.vknxworks.navictrl.ui.components.linesAt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -106,7 +107,7 @@ private fun StationRow(s: RadioStation, playing: Boolean, onClick: () -> Unit) {
             )
             Text(
                 if (plain) "$host  ·  " + stringResource(R.string.radio_not_encrypted) else host,
-                style = CtrlType.Mono, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = CtrlType.Mono, color = CtrlColors.Muted, maxLines = linesAt(1), overflow = TextOverflow.Ellipsis,
             )
         }
     }

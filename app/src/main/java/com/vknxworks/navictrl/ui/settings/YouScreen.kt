@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.settings
 
+import com.vknxworks.navictrl.ui.components.linesAt
 import com.vknxworks.navictrl.ui.components.runTask
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import android.content.Intent
@@ -131,10 +132,10 @@ fun YouScreen() {
                 }
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(acc.username, style = MaterialTheme.typography.headlineSmall, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(acc.displayUrl, style = CtrlType.Mono, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(acc.username, style = MaterialTheme.typography.headlineSmall, color = CtrlColors.Text, maxLines = linesAt(1), overflow = TextOverflow.Ellipsis)
+                    Text(acc.displayUrl, style = CtrlType.Mono, color = CtrlColors.Muted, maxLines = linesAt(1), overflow = TextOverflow.Ellipsis)
                     val sub = listOfNotNull(acc.serverName, acc.serverVersion?.let { stringResource(R.string.navidrome_x, it.substringBefore(' ')) }).joinToString("  ·  ")
-                    if (sub.isNotBlank()) Text(sub, style = CtrlType.Mono, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (sub.isNotBlank()) Text(sub, style = CtrlType.Mono, color = CtrlColors.Muted, maxLines = linesAt(1), overflow = TextOverflow.Ellipsis)
                 }
             }
 

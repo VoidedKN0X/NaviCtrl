@@ -111,7 +111,7 @@ fun TabTitle(
             CtrlLabel(label)
             Spacer(Modifier.height(6.dp))
         }
-        Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = CtrlColors.Text, maxLines = linesAt(1), overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -229,7 +229,7 @@ private fun GroupRowContent(
                 title,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                 color = titleColor,
-                maxLines = 4,
+                maxLines = 6,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {

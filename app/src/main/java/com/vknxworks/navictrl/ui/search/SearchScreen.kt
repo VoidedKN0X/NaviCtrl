@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vknxworks.navictrl.container
 import com.vknxworks.navictrl.data.api.SearchResult
@@ -58,8 +60,10 @@ import com.vknxworks.navictrl.ui.components.MessageView
 import com.vknxworks.navictrl.ui.components.SectionHeader
 import com.vknxworks.navictrl.ui.components.SongRow
 import com.vknxworks.navictrl.ui.components.TabTitle
+import com.vknxworks.navictrl.ui.components.aboveKeyboard
 import com.vknxworks.navictrl.ui.components.cardWidthFor
 import com.vknxworks.navictrl.ui.components.friendlyMessage
+import com.vknxworks.navictrl.ui.components.lowWindow
 import com.vknxworks.navictrl.ui.theme.Gutter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
@@ -98,7 +102,9 @@ fun SearchScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    val low = lowWindow()
+    // On a phone on its side it scrolls away with the results.
+    val head: @Composable () -> Unit = {
         TabTitle(stringResource(R.string.search))
         OutlinedTextField(
             value = query,
@@ -118,41 +124,53 @@ fun SearchScreen() {
         Box(Modifier.fillMaxWidth().padding(horizontal = Gutter + 16.dp, vertical = 4.dp)) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp), color = CtrlColors.AccentText, trackColor = CtrlColors.ProgressTrack)
         }
-        val r = result
-        when {
-            error != null -> MessageView(Icons.Outlined.SearchOff, stringResource(R.string.search_failed), error)
-            query.isBlank() -> MessageView(Icons.Filled.Search, stringResource(R.string.search_your_library), stringResource(R.string.find_any_song_album_or_artist))
-            r == null -> Unit
-            r.song.isEmpty() && r.album.isEmpty() && r.artist.isEmpty() -> MessageView(Icons.Outlined.SearchOff, stringResource(R.string.nothing_found), stringResource(R.string.try_fewer_or_different_words))
-            else -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                val cardW = cardWidthFor(maxWidth)
-                val topList = androidx.compose.foundation.lazy.rememberLazyListState()
-                com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.SearchRoute, topList)
-                LazyColumn(Modifier.fillMaxSize(), state = topList, contentPadding = PaddingValues(bottom = 24.dp + LocalBottomClearance.current)) {
-                    if (r.artist.isNotEmpty()) {
-                        item(key = "artists") {
-                            SectionHeader(stringResource(R.string.artists))
-                            LazyRow(contentPadding = PaddingValues(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                items(r.artist, key = { it.id }) { ArtistTile(it, size = 96.dp) }
-                            }
-                        }
-                    }
-                    if (r.album.isNotEmpty()) {
-                        item(key = "albums") {
-                            SectionHeader(stringResource(R.string.albums))
-                            LazyRow(contentPadding = PaddingValues(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                items(r.album, key = { it.id }) { AlbumCard(it, width = cardW) }
-                            }
-                        }
-                    }
-                    if (r.song.isNotEmpty()) {
-                        item(key = "songs-h") { SectionHeader(stringResource(R.string.songs)) }
-                        itemsIndexed(r.song, key = { _, s -> "s-${s.id}" }) { i, s ->
-                            SongRow(s, onClick = { c.music.play(r.song, i) })
-                        }
-                    }
-                }
+    }
+    val r = result
+    val message: (@Composable () -> Unit)? = when {
+        error != null -> ({ MessageView(Icons.Outlined.SearchOff, stringResource(R.string.search_failed), error) })
+        query.isBlank() -> ({ MessageView(Icons.Filled.Search, stringResource(R.string.search_your_library), stringResource(R.string.find_any_song_album_or_artist)) })
+        r == null -> ({})
+        r.song.isEmpty() && r.album.isEmpty() && r.artist.isEmpty() -> ({ MessageView(Icons.Outlined.SearchOff, stringResource(R.string.nothing_found), stringResource(R.string.try_fewer_or_different_words)) })
+        else -> null
+    }
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        if (!low) head()
+        if (!low && message != null) message()
+        else BoxWithConstraints(Modifier.fillMaxSize()) {
+            val cardW = cardWidthFor(maxWidth)
+            val topList = androidx.compose.foundation.lazy.rememberLazyListState()
+            com.vknxworks.navictrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.navictrl.ui.nav.SearchRoute, topList)
+            LazyColumn(Modifier.fillMaxSize().aboveKeyboard(low), state = topList, contentPadding = PaddingValues(bottom = 24.dp + LocalBottomClearance.current)) {
+                // One item for the head, also while there is only a message: the field keeps the keyboard while you type.
+                if (low) item(key = "head") { Column { head() } }
+                if (message != null) item(key = "message") { message() }
+                else if (r != null) results(r, cardW, onPlay = { i -> c.music.play(r.song, i) })
             }
         }
     }
+}
+
+private fun LazyListScope.results(r: SearchResult, cardW: Dp, onPlay: (Int) -> Unit) {
+            if (r.artist.isNotEmpty()) {
+                item(key = "artists") {
+                    SectionHeader(stringResource(R.string.artists))
+                    LazyRow(contentPadding = PaddingValues(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        items(r.artist, key = { it.id }) { ArtistTile(it, size = 96.dp) }
+                    }
+                }
+            }
+            if (r.album.isNotEmpty()) {
+                item(key = "albums") {
+                    SectionHeader(stringResource(R.string.albums))
+                    LazyRow(contentPadding = PaddingValues(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(r.album, key = { it.id }) { AlbumCard(it, width = cardW) }
+                    }
+                }
+            }
+            if (r.song.isNotEmpty()) {
+                item(key = "songs-h") { SectionHeader(stringResource(R.string.songs)) }
+                itemsIndexed(r.song, key = { _, s -> "s-${s.id}" }) { i, s ->
+                    SongRow(s, onClick = { onPlay(i) })
+                }
+            }
 }

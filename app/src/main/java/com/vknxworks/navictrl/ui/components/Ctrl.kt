@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -103,7 +104,7 @@ fun CtrlLabel(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = CtrlColors.Muted,
-    maxLines: Int = 1,
+    maxLines: Int = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) 3 else 1,
     textAlign: androidx.compose.ui.text.style.TextAlign? = null,
 ) {
     Text(text, style = CtrlType.Label, color = color, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = textAlign)
@@ -200,7 +201,7 @@ fun CtrlSubTopBar(
             title,
             style = MaterialTheme.typography.titleLarge.copy(fontSize = MaterialTheme.typography.headlineSmall.fontSize),
             color = CtrlColors.Text,
-            maxLines = 1,
+            maxLines = linesAt(1),
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
@@ -511,3 +512,20 @@ fun CtrlIconTile(
         else Icon(icon, null, Modifier.size(iconSize), tint = if (accent) CtrlColors.OnAccent else CtrlColors.Muted)
     }
 }
+
+/** True with large text, where things that stand beside each other get too narrow. */
+@Composable
+fun largeText(): Boolean = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+
+/** How many lines a text may take: [normal], and more with large text, where one line shows only its beginning. */
+@Composable
+fun linesAt(normal: Int): Int = if (largeText()) normal + 2 else normal
+
+/** True in a low window (a phone on its side), where a head that stays above a list leaves the list no room. */
+@Composable
+fun lowWindow(): Boolean = with(androidx.compose.ui.platform.LocalDensity.current) {
+    androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp() < 480.dp
+}
+
+/** For a list whose first item holds a search field ([on]): it ends above the keyboard, so the field stays in sight while typing. */
+fun Modifier.aboveKeyboard(on: Boolean): Modifier = if (on) this.imePadding() else this

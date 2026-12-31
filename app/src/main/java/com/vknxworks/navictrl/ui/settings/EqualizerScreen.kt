@@ -253,7 +253,7 @@ private fun ParametricSection(s: AppSettings, update: ((AppSettings) -> AppSetti
             }
         }
         ModalBottomSheet(onDismissRequest = { editing = null }, containerColor = CtrlColors.Surface) {
-            Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
                 Text(stringResource(R.string.peq_band_x, index + 1), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PeqType.entries.forEach { t ->

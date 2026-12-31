@@ -1,5 +1,8 @@
 package com.vknxworks.navictrl.ui.settings
 
+import com.vknxworks.navictrl.ui.components.linesAt
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.vknxworks.navictrl.ui.theme.pulseBackground
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -92,7 +95,7 @@ fun SharesScreen() {
 
     picked?.let { share ->
         ModalBottomSheet(onDismissRequest = { picked = null }, containerColor = CtrlColors.Surface) {
-            Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
                 Text(
                     share.title(),
                     style = MaterialTheme.typography.titleLarge,
@@ -155,12 +158,12 @@ private fun ShareRow(share: Share, onClick: () -> Unit) {
         Modifier.fillMaxWidth().topDivider().clickable(onClick = onClick).heightIn(min = 62.dp).padding(horizontal = Gutter, vertical = 10.dp),
     ) {
         Text(share.title(), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(share.url, style = CtrlType.Mono, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(share.url, style = CtrlType.Mono, color = CtrlColors.Muted, maxLines = linesAt(1), overflow = TextOverflow.Ellipsis)
         Text(
             expiry + "  ·  " + pluralStringResource(R.plurals.share_visits, share.visitCount, share.visitCount),
             style = CtrlType.Mono,
             color = if (expired) CtrlColors.Error else CtrlColors.Muted,
-            maxLines = 1,
+            maxLines = linesAt(1),
             overflow = TextOverflow.Ellipsis,
         )
     }

@@ -1,4 +1,5 @@
 package com.vknxworks.navictrl.music
+import com.vknxworks.navictrl.ui.components.linesAt
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -256,7 +257,7 @@ fun NowPlayingScreen() {
                             style = CtrlType.Label,
                             color = CtrlColors.Text,
                             textAlign = TextAlign.Center,
-                            maxLines = 1,
+                            maxLines = linesAt(1),
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.clickable(enabled = !song.albumId.isNullOrBlank()) { nav.album(song.albumId) },
                         )
@@ -304,7 +305,7 @@ fun NowPlayingScreen() {
                                 listOfNotNull(song.artist?.takeIf { it.isNotBlank() }, song.album?.takeIf { it.isNotBlank() }).joinToString(" — "),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = CtrlColors.Muted,
-                                maxLines = 1,
+                                maxLines = linesAt(1),
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.clickable(enabled = !song.artistId.isNullOrBlank()) { nav.artist(song.artistId) },
                             )
@@ -523,7 +524,7 @@ private fun PanelButton(icon: ImageVector, label: String, selected: Boolean = fa
 private fun SleepSheet(s: MusicState, onDismiss: () -> Unit) {
     val music = LocalContext.current.container.music
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = CtrlColors.Surface) {
-        Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(stringResource(R.string.sleep_timer), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
             SleepRemaining(s)
             listOf(5, 10, 15, 30, 45, 60, 90).forEach { m ->
@@ -635,10 +636,10 @@ private fun QueueList(s: MusicState) {
                             e.title,
                             style = MaterialTheme.typography.bodyLarge,
                             color = if (current) CtrlColors.AccentText else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = linesAt(1),
                             overflow = TextOverflow.Ellipsis,
                         )
-                        e.artist?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        e.artist?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = linesAt(1), overflow = TextOverflow.Ellipsis) }
                     }
                     if (!current) {
                         IconButton(onClick = { music.removeAt(i) }) { Icon(Icons.Filled.Close, stringResource(R.string.remove_from_queue), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
