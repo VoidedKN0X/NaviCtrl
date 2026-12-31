@@ -173,13 +173,13 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
     /** False while [settings] are only the careful ones. The accounts are read after this, and without them nothing is sent. */
     val real: StateFlow<Boolean> = now.real
 
+    /** The stored settings as they're read and changed, without [settings]' placeholder defaults at start-up. Waits while they can't be read. */
+    val stored: Flow<AppSettings> = safe.data.map { it.toSettings() }
+
     init {
         // Delete what the removed optional stats stored, so nothing of them stays on the phone.
         scope.launch { runCatching { safe.save { p -> K.legacy.forEach { p.remove(it) } } } }
     }
-
-    /** The stored settings as they're read and changed, without [settings]' placeholder defaults at start-up. Waits while they can't be read. */
-    val stored: Flow<AppSettings> = safe.data.map { it.toSettings() }
 
     private fun Preferences.toSettings() = AppSettings(
         wifiBitrate = this[K.wifiBitrate] ?: 0,

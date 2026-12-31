@@ -127,22 +127,6 @@ class MusicController(private val context: Context, private val c: AppContainer)
 
     private val savedQueueFile = File(context.filesDir, QUEUE_FILE)
 
-    init {
-        // Songs from one account can't play (or be scrobbled) on another: whenever the signed-in
-        // account changes, including signing in to a new server, the old queue is cleared.
-        scope.launch {
-            var last = c.sessions.active.value?.account?.key
-            c.sessions.active.map { it?.account?.key }.distinctUntilChanged().collect { key ->
-                // The app lock dropped the session (nothing was playing): the same account comes back on unlock.
-                if (key == null && c.sessions.isLocked) return@collect
-                if (key != last) {
-                    last = key
-                    reset()
-                }
-            }
-        }
-    }
-
     // ---------- Connection ----------
 
     private val connecting = Mutex()
@@ -684,6 +668,22 @@ class MusicController(private val context: Context, private val c: AppContainer)
 
     /** How this phone signs the queues it saves, so other devices can say where a queue came from. */
     val deviceName: String = "${SubsonicClientName} (${android.os.Build.MODEL.trim().ifBlank { "Android" }.take(40)})"
+
+    init {
+        // Songs from one account can't play (or be scrobbled) on another: whenever the signed-in
+        // account changes, including signing in to a new server, the old queue is cleared.
+        scope.launch {
+            var last = c.sessions.active.value?.account?.key
+            c.sessions.active.map { it?.account?.key }.distinctUntilChanged().collect { key ->
+                // The app lock dropped the session (nothing was playing): the same account comes back on unlock.
+                if (key == null && c.sessions.isLocked) return@collect
+                if (key != last) {
+                    last = key
+                    reset()
+                }
+            }
+        }
+    }
 
     private suspend fun syncToServer(accountKey: String, ids: List<String>, index: Int, positionMs: Long) {
         if (!c.settings.stored.first().queueSync || !touched || ids.isEmpty()) return
