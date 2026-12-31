@@ -3,6 +3,7 @@ package com.vknxworks.navictrl.ui.detail
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.vknxworks.navictrl.ui.components.CtrlChip
+import com.vknxworks.navictrl.ui.components.panelTop
 import com.vknxworks.navictrl.ui.components.topDivider
 import com.vknxworks.navictrl.ui.components.lowWindow
 import com.vknxworks.navictrl.ui.theme.CtrlColors
@@ -203,7 +204,7 @@ private fun PlaylistContent(p: Playlist, loader: Loader<Playlist>) {
     }
 
     if (menu) {
-        ModalBottomSheet(onDismissRequest = { menu = false }, containerColor = CtrlColors.Surface) {
+        ModalBottomSheet(modifier = panelTop(), onDismissRequest = { menu = false }, containerColor = CtrlColors.Surface) {
             Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
                 MenuRow(Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(R.string.play_next)) { menu = false; c.music.playNext(songs) }
                 MenuRow(Icons.AutoMirrored.Filled.QueueMusic, stringResource(R.string.add_to_queue)) { menu = false; c.music.enqueue(songs) }

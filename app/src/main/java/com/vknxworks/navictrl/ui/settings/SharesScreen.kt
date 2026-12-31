@@ -3,6 +3,7 @@ package com.vknxworks.navictrl.ui.settings
 import com.vknxworks.navictrl.ui.components.linesAt
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.vknxworks.navictrl.ui.components.panelTop
 import com.vknxworks.navictrl.ui.theme.pulseBackground
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -94,7 +95,7 @@ fun SharesScreen() {
     }
 
     picked?.let { share ->
-        ModalBottomSheet(onDismissRequest = { picked = null }, containerColor = CtrlColors.Surface) {
+        ModalBottomSheet(modifier = panelTop(), onDismissRequest = { picked = null }, containerColor = CtrlColors.Surface) {
             Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
                 Text(
                     share.title(),

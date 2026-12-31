@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vknxworks.navictrl.ui.components.panelTop
 import com.vknxworks.navictrl.ui.components.runTask
 import com.vknxworks.navictrl.container
 import com.vknxworks.navictrl.data.api.Song
@@ -376,7 +377,7 @@ private fun scrollLabel(song: Song, sort: SongSort): String = when (sort) {
 
 @Composable
 private fun SortSheet(sort: SongSort, asc: Boolean, onDismiss: () -> Unit, onPick: (SongSort, Boolean) -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = CtrlColors.Surface) {
+    ModalBottomSheet(modifier = panelTop(), onDismissRequest = onDismiss, containerColor = CtrlColors.Surface) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(stringResource(R.string.sort_songs_by), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
             SongSort.entries.forEach { s ->

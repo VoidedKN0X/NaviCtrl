@@ -10,6 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
 import com.vknxworks.navictrl.ui.common.rememberOnScreen
+import com.vknxworks.navictrl.ui.components.panelTop
 import com.vknxworks.navictrl.ui.theme.secretTaps
 import com.vknxworks.navictrl.ui.theme.EggKind
 import com.vknxworks.navictrl.ui.theme.rememberEgg
@@ -404,7 +405,7 @@ fun NowPlayingScreen() {
     }
 
     if (!isWideScreen(context) && panel != null) {
-        ModalBottomSheet(onDismissRequest = { panel = null }, containerColor = CtrlColors.Surface) {
+        ModalBottomSheet(modifier = panelTop(), onDismissRequest = { panel = null }, containerColor = CtrlColors.Surface) {
             Box(Modifier.fillMaxWidth().height(560.dp)) {
                 if (panel == "lyrics" && !song.isRadio) LyricsView(s) else QueueList(s)
             }
@@ -523,7 +524,7 @@ private fun PanelButton(icon: ImageVector, label: String, selected: Boolean = fa
 @Composable
 private fun SleepSheet(s: MusicState, onDismiss: () -> Unit) {
     val music = LocalContext.current.container.music
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = CtrlColors.Surface) {
+    ModalBottomSheet(modifier = panelTop(), onDismissRequest = onDismiss, containerColor = CtrlColors.Surface) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(stringResource(R.string.sleep_timer), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
             SleepRemaining(s)

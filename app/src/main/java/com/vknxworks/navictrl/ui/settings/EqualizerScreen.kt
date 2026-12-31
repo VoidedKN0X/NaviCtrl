@@ -1,5 +1,6 @@
 package com.vknxworks.navictrl.ui.settings
 
+import com.vknxworks.navictrl.ui.components.panelTop
 import com.vknxworks.navictrl.ui.components.runTask
 import com.vknxworks.navictrl.ui.theme.pulseBackground
 import androidx.compose.foundation.Canvas
@@ -252,7 +253,7 @@ private fun ParametricSection(s: AppSettings, update: ((AppSettings) -> AppSetti
                 ParametricEq.preview(s.peqEnabled, preamp, list)
             }
         }
-        ModalBottomSheet(onDismissRequest = { editing = null }, containerColor = CtrlColors.Surface) {
+        ModalBottomSheet(modifier = panelTop(), onDismissRequest = { editing = null }, containerColor = CtrlColors.Surface) {
             Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
                 Text(stringResource(R.string.peq_band_x, index + 1), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

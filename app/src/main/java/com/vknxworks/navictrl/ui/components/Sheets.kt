@@ -233,6 +233,7 @@ fun SongActionsSheet(song: Song, onDismiss: () -> Unit, extra: List<SongAction> 
     fun act(block: () -> Unit) { block(); onDismiss() }
 
     ModalBottomSheet(
+        modifier = panelTop(),
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = CtrlColors.Surface,
@@ -284,6 +285,7 @@ fun AlbumActionsSheet(album: Album, onDismiss: () -> Unit) {
     }
 
     ModalBottomSheet(
+        modifier = panelTop(),
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = CtrlColors.Surface,
@@ -351,6 +353,7 @@ fun PlaylistActionsSheet(pl: Playlist, onDismiss: () -> Unit) {
     }
 
     ModalBottomSheet(
+        modifier = panelTop(),
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = CtrlColors.Surface,
@@ -406,7 +409,7 @@ fun AddToPlaylistSheet(songs: List<Song>, onDismiss: () -> Unit) {
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = CtrlColors.Surface) {
+    ModalBottomSheet(modifier = panelTop(), onDismissRequest = onDismiss, containerColor = CtrlColors.Surface) {
         Text(stringResource(R.string.add_x_to, label), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         ActionItem(Icons.Filled.Add, stringResource(R.string.new_playlist)) { naming = true }
         when (val s = lists.state) {
