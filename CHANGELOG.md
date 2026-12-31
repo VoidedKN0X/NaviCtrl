@@ -4,6 +4,16 @@ What changed in each NaviCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.22.5 (2026-12-31)
+
+Not checked on a phone yet.
+
+### Fixed
+- With the phone on its side, the panels that come up from the bottom scroll to their last button: the sleep timer, a playlist's menu, a shared link, the order of the songs and the equalizer.
+- With the phone on its side, the search field and the head of your favourites scroll away with the list, so there's room for the songs. The search field stays above the keyboard.
+- With the keyboard open, a question with a field to type in keeps its buttons above the keyboard.
+- With large text, more of these is shown before it's cut off: song, album, artist and playlist names, stations, shared links and your server's address. "Allow" on the Notifications page no longer takes the room of the text beside it.
+
 ## v0.22.4 (2026-12-29)
 
 Checked before this release was published, with a made-up Navidrome server, without a crash of NaviCtrl.
