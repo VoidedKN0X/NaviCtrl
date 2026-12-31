@@ -672,8 +672,13 @@ private fun LyricsView(s: MusicState) {
     val local = session?.account?.isLocal == true
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+        // The button goes under the title where both don't fit beside each other: large text broke "Songte|xt".
+        FlowRow(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
                 Text(stringResource(R.string.lyrics), style = MaterialTheme.typography.titleLarge)
                 lyrics?.let {
                     Text(
