@@ -20,6 +20,7 @@ import com.vknxworks.navictrl.data.net.CleartextPolicy
 import com.vknxworks.navictrl.data.net.RedirectGuard
 import com.vknxworks.navictrl.data.library.StarStore
 import com.vknxworks.navictrl.data.lock.LockVault
+import com.vknxworks.navictrl.data.lock.SealNow
 import com.vknxworks.navictrl.data.settings.SettingsRepository
 import com.vknxworks.navictrl.music.MusicController
 import com.vknxworks.navictrl.music.MusicService
@@ -114,8 +115,10 @@ class AppContainer(val context: Context) {
 
     private val refusals by lazy { context.getSharedPreferences(SignIns.PREFS, Context.MODE_PRIVATE) }
 
+    private val sealNow = SealNow { vault.enabled }
+
     val sessions: SessionManager = SessionManager(
-        context, settings, http, vault, appScope,
+        context, settings, http, vault, { sealNow() }, appScope,
         SignIns(
             load = { refusals.getStringSet(SignIns.KEY, null).orEmpty() },
             save = { refusals.edit().putStringSet(SignIns.KEY, it).apply() },
@@ -224,7 +227,7 @@ class AppContainer(val context: Context) {
      * Turns the app lock off (after the PIN was confirmed): passwords go back to Keystore-only encryption. Throws, with the
      * lock still on, when they can't now.
      */
-    suspend fun disableLock() = vault.turnOff({
+    suspend fun disableLock() = sealNow.turnOff(vault, {
         // Still on: sealed again at once. What can't be saved now either is sealed at the next unlock.
         withContext(NonCancellable) {
             runCatching { settings.update { it.copy(appLock = true) } }

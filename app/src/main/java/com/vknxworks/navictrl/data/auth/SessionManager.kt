@@ -89,6 +89,8 @@ class SessionManager(
     private val settings: SettingsRepository,
     private val http: OkHttpClient,
     private val vault: LockVault,
+    /** Whether what is written now is sealed with the app lock's key. Asked with [mutex] held. */
+    private val sealNow: () -> Boolean,
     private val scope: CoroutineScope,
     private val signIns: SignIns,
 ) {
@@ -255,7 +257,7 @@ class SessionManager(
 
     /** Encrypts a password for saving: with the Keystore, and also with the app lock's key when it's on. */
     private fun storePassword(password: String): String = try {
-        texts.write(password, seal = vault.enabled).orEmpty()
+        texts.write(password, seal = sealNow()).orEmpty()
     } catch (e: LockedException) {
         throw ApiException(str(R.string.unlock_navictrl_first))
     }
@@ -303,7 +305,7 @@ class SessionManager(
      */
     private suspend fun sealAll() {
         if (vault.enabled && !vault.isOpen) return
-        val seal = vault.enabled
+        val seal = sealNow()
         save(_accounts.value.map { acc -> runCatching { acc.with(texts.again(acc.passwordEnc, seal)) }.getOrDefault(acc) })
     }
 
@@ -387,17 +389,19 @@ class SessionManager(
             throw HttpFallbackNeeded("http://$raw", e)
         }
         // Outside the block above: a save that fails says nothing about the connection, so it must never lead to HTTP.
-        val account = Account(
-            serverUrl = client.baseUrl,
-            username = username.trim(),
-            passwordEnc = storePassword(password),
-            serverVersion = info.serverVersion,
-            isAdmin = isAdmin,
-        )
-        mutex.withLock {
-            persist(_accounts.value.filterNot { it.key == account.key } + account, account.key)
-            signIns.savedAnew(account.signInId)
-            activate(account, clientFor(account, password))
+        val account = mutex.withLock {
+            // In here: whether it's sealed with the app lock's key has to stay true until it's saved.
+            val new = Account(
+                serverUrl = client.baseUrl,
+                username = username.trim(),
+                passwordEnc = storePassword(password),
+                serverVersion = info.serverVersion,
+                isAdmin = isAdmin,
+            )
+            persist(_accounts.value.filterNot { it.key == new.key } + new, new.key)
+            signIns.savedAnew(new.signInId)
+            activate(new, clientFor(new, password))
+            new
         }
         _signedIn.value++
         return account
