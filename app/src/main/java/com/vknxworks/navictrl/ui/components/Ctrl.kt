@@ -342,7 +342,7 @@ fun CtrlButton(
         }
         // A label that doesn't fit (large text, a long translation in half a row) gets smaller before it is cut.
         Text(
-            text, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            text, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = linesAt(1), overflow = TextOverflow.Ellipsis,
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize, stepSize = 1.sp),
         )
     }
@@ -362,7 +362,7 @@ fun CtrlChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = if (selected) PulseColors.OnStrong else CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = if (selected) PulseColors.OnStrong else CtrlColors.Text, maxLines = linesAt(1), overflow = TextOverflow.Ellipsis)
     }
 }
 
