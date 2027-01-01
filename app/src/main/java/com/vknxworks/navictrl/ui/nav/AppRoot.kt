@@ -1,4 +1,6 @@
 package com.vknxworks.navictrl.ui.nav
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.displayCutout
@@ -330,7 +332,9 @@ private fun PhoneLayout(
                     .fillMaxSize()
                     .then(if (showTabs) Modifier else Modifier.padding(bottom = overlayHeight)),
             ) {
-                host()
+                // The page comes from the layout with the rail, which had kept it clear of the navigation bar. Without a word about that here it
+                // went on leaving that height out, and the keyboard covered as much of the field above it.
+                Box(Modifier.fillMaxSize().consumeWindowInsets(WindowInsets(0, 0, 0, 0))) { host() }
             }
             Column(
                 Modifier
