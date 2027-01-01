@@ -6,7 +6,13 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.22.5 (2027-01-01)
 
-Not checked on a phone yet.
+Checked before this release was published, with a made-up Navidrome server and without a crash of NaviCtrl.
+
+**On a Samsung Galaxy S9**, with test builds shrunk like the released one: the update from 0.22.4 with the app lock on, where the PIN and the sign-in were kept, also after a restart; a wrong PIN; the PIN page on its side in English, German and Dutch; Cancel and Back while the lock is saved; the lock off and on again, also while a song played on; and a second account signed in. With the phone on its side, in English and in German with the largest text: a word typed in the search field, the last result, the queue's last song, the lyrics' last line and the sleep timer's last entry. A playlist's menu on its side in German with the largest text: 0.22.4 stuck seven times out of nine, this version never in nine tries. The switches in light and dark mode, with and without the colour from the wallpaper.
+
+**On an Android emulator:** the same menu at six heights and text sizes, tapped and closed with Back; "New playlist" and "Rename" with the keyboard open on its side; every setting changed, and still there after a new start; a wrong PIN in German with the phone on its side. In a test build that isn't shrunk: every page with its panels and questions in German and French with the largest text, upright and on its side.
+
+**Not tried:** a real Navidrome server, a real fingerprint, TalkBack, and the moment in which the sign-in could be locked with the wrong key.
 
 ### Fixed
 - A sign-in that is saved in the very moment the app lock is turned off is no longer locked with the key that is just going. Found by reading the code; it was never seen to happen.
