@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import com.vknxworks.navictrl.R
 import com.vknxworks.navictrl.ui.nav.LocalNavigator
 import com.vknxworks.navictrl.ui.theme.CtrlColors
+import com.vknxworks.navictrl.ui.theme.LocalCtrlColors
 import com.vknxworks.navictrl.ui.theme.CtrlShapes
 import com.vknxworks.navictrl.ui.theme.CtrlType
 import com.vknxworks.navictrl.ui.theme.Gutter
@@ -279,7 +280,9 @@ fun StatusDot(active: Boolean, modifier: Modifier = Modifier) {
 @Composable
 fun CtrlSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val knobX by animateDpAsState(if (checked) 20.dp else 0.dp, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium), label = "knob")
-    val track by animateColorAsState(if (checked) CtrlColors.Accent else CtrlColors.SwitchTrackOff, label = "track")
+    // In light mode the darker accent: a white knob on the pale one is hard to see.
+    val on = if (LocalCtrlColors.current.isDark) CtrlColors.Accent else CtrlColors.AccentText
+    val track by animateColorAsState(if (checked) on else CtrlColors.SwitchTrackOff, label = "track")
     val knob by animateColorAsState(if (checked) Color.White else CtrlColors.Inactive, label = "knob-color")
     val shape = RoundedCornerShape(percent = 50)
     Box(
