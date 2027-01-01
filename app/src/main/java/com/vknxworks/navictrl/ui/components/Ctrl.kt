@@ -340,9 +340,10 @@ fun CtrlButton(
             Icon(icon, null, Modifier.size(20.dp), tint = fg)
             Spacer(Modifier.width(10.dp))
         }
-        // A label that doesn't fit (large text, a long translation in half a row) gets smaller before it is cut.
+        // A label that doesn't fit (large text, a long translation in half a row) takes more lines between its words; a single
+        // word gets smaller, as it would break anywhere.
         Text(
-            text, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = linesAt(1), overflow = TextOverflow.Ellipsis,
+            text, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = if (' ' in text) linesAt(1) else 1, overflow = TextOverflow.Ellipsis,
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize, stepSize = 1.sp),
         )
     }
