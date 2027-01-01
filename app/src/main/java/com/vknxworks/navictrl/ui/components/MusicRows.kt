@@ -198,7 +198,7 @@ fun AlbumCard(album: Album, modifier: Modifier = Modifier, width: Dp? = null) {
             album.name,
             modifier = Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp),
             style = MaterialTheme.typography.titleSmall,
-            maxLines = 1,
+            maxLines = linesAt(1),
             overflow = TextOverflow.Ellipsis,
         )
         Text(
@@ -206,7 +206,7 @@ fun AlbumCard(album: Album, modifier: Modifier = Modifier, width: Dp? = null) {
             modifier = Modifier.padding(horizontal = 2.dp),
             style = MaterialTheme.typography.bodySmall,
             color = CtrlColors.Muted,
-            maxLines = 1,
+            maxLines = linesAt(1),
             overflow = TextOverflow.Ellipsis,
         )
     }
