@@ -14,7 +14,8 @@ Not checked on a phone yet.
 - With the phone on its side, the search field and the head of your favourites scroll away with the list, so there's room for the songs. The search field stays above the keyboard.
 - With the phone on its side and the keyboard open, a question with a field to type in shows the field, and its buttons can be scrolled to.
 - A panel from the bottom that is almost as tall as the screen could stick, with the phone on its side and large text: no tap and no Back closed it. It keeps a fixed distance from the top now.
-- With large text, more of these is shown before it's cut off: song, album, artist and playlist names, stations, shared links and your server's address. "Allow" on the Notifications page no longer takes the room of the text beside it.
+- With large text, more of these is shown before it's cut off: song, album, artist and playlist names, stations, shared links, your server's address and the words on buttons, such as "Shuffle all" in German. "Allow" on the Notifications page no longer takes the room of the text beside it.
+- In light mode, a switch that is on is easier to see: a darker colour behind its white knob.
 
 ## v0.22.4 (2026-12-29)
 
